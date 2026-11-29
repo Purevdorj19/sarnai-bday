@@ -266,6 +266,16 @@ nav.bottom button{position:relative}
 .li-w{font-size:11px;color:var(--muted);margin-top:6px;font-weight:800}
 .li .del{border:0;background:none;color:var(--muted);font-size:18px;flex:none;padding:0 4px}
 .li .del.sure{font-size:12px;font-weight:800;color:#fff;background:#e35d6a;border-radius:99px;padding:4px 8px}
+.ph-add{display:block;text-align:center;border:2px dashed var(--pink2);border-radius:14px;padding:12px;font-weight:800;color:var(--rose);cursor:pointer;background:#fff}
+.ph-prev{display:flex;gap:8px;flex-wrap:wrap}
+.ph-prev span{position:relative;width:76px;height:76px}
+.ph-prev img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.ph-prev button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:14px;line-height:1;padding:0}
+.ph-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ph{border:0;padding:0;background:var(--bg2);border-radius:12px;width:88px;height:88px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.ph img.ok{opacity:1}
+.ph-big{width:100%;border-radius:16px;display:block;margin-bottom:10px}
 .mem-month{font-weight:900;color:var(--rose);margin:8px 0 -2px 4px;font-size:14px}
 nav.bottom button{font-size:10px;padding:8px 0}
 .logout{display:block;margin:8px auto 0;border:1px solid var(--line);background:rgba(255,255,255,.7);border-radius:99px;padding:4px 12px;font-size:11px;font-weight:800;color:var(--muted)}
@@ -1340,6 +1350,48 @@ function renderGame(w) {
 
 /* 🎵 Дуунууд ба 📖 Дурсамж: хүн бүр өөрийн жагсаалтад бичнэ (songs_s, mem_p ...), хамтад нь харуулна */
 const safeUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(u || '') ? u : '');
+/* ---------- 📷 Дурсамжийн зураг: шахаж (≈60KB) тус бүрийг тусдаа cloud баримтад хадгална */
+const photoCloud = (() => {
+  const C = G.cloud || {}, on = !!(C.projectId && C.docId);
+  const base = on ? `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/gifts/` : '';
+  const mem = new Map();
+  const rid = () => { const a = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; const b = crypto.getRandomValues(new Uint8Array(14)); b.forEach((x) => { r += a[x % a.length]; }); return r; };
+  return {
+    on,
+    async put(dataUrl) {
+      const id = C.docId + '_p' + rid();
+      const r = await fetch(base + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { data: { stringValue: dataUrl }, updatedAt: { stringValue: new Date().toISOString() } } }) });
+      if (!r.ok) throw new Error(r.status); mem.set(id, dataUrl); return id;
+    },
+    async get(id) {
+      if (mem.has(id)) return mem.get(id);
+      const r = await fetch(base + encodeURIComponent(id)); if (!r.ok) throw new Error(r.status);
+      const j = await r.json(), d = j.fields?.data?.stringValue || ''; if (!/^data:image\/(jpeg|png|webp);base64,/.test(d)) throw new Error('bad'); mem.set(id, d); return d;
+    },
+    del(id) { mem.delete(id); if (on) fetch(base + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {}); },
+  };
+})();
+// Зургийг жижигрүүлж JPEG болгоно — base64 нь 90,000 тэмдэгтээс бага байхаар
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    for (const [max, q] of [[1000, .72], [860, .66], [720, .6], [600, .55], [480, .5], [380, .45]]) {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
+      const d = cv.toDataURL('image/jpeg', q); if (d.length < 90000) return d;
+    }
+    throw new Error('big');
+  } finally { URL.revokeObjectURL(url); }
+}
+function loadPhotos(root) {
+  root.querySelectorAll('img[data-pid]:not([src])').forEach((im) => {
+    photoCloud.get(im.dataset.pid).then((d) => { im.src = d; im.classList.add('ok'); }).catch(() => { im.alt = '⚠ зураг ачаалсангүй'; im.classList.add('err'); });
+  });
+}
+
 function renderList(w, kind) {
   const body = $('#usBody'), o = qOther(w);
   const all = ['s', 'p'].flatMap((x) => (store.get(kind + '_' + x, []) || []).map((it, i) => Object.assign({ who: x, i }, it)));
@@ -1350,7 +1402,8 @@ function renderList(w, kind) {
        <input name="u" maxlength="300" placeholder="Холбоос (YouTube, Spotify…)" inputmode="url"><input name="n" maxlength="140" placeholder="Яагаад санал болгож байна вэ? 💭">`
     : `<input name="d" type="date" required value="${todayKey()}"><input name="t" maxlength="80" placeholder="Гарчиг * (жишээ: Анх удаа видео дуудлага хийсэн)" required>
        <div class="mem-emo">${['💗', '😂', '🎉', '☕', '📞', '🎬', '🌙', '✈️'].map((x, i) => `<label><input type="radio" name="e" value="${x}" ${i ? '' : 'checked'}><span>${x}</span></label>`).join('')}</div>
-       <textarea name="n" maxlength="400" rows="3" placeholder="Юу болсон бэ? 🖊"></textarea>`;
+       <textarea name="n" maxlength="400" rows="3" placeholder="Юу болсон бэ? 🖊"></textarea>
+       ${photoCloud.on ? `<label class="ph-add">📷 Зураг нэмэх (3 хүртэл)<input type="file" id="phIn" accept="image/*" multiple hidden></label><div class="ph-prev" id="phPrev"></div>` : ''}`;
   let lastMonth = '';
   const items = all.map((it) => {
     let head = '';
@@ -1359,26 +1412,45 @@ function renderList(w, kind) {
     return head + `<div class="li ${isSong ? 'song' : 'mem'}"><div class="li-ico">${isSong ? '🎵' : esc(it.e || '💗')}</div><div class="li-b">
       <b>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(it.t)} ↗</a>` : esc(it.t)}</b>
       ${isSong && it.a ? `<div class="li-s">${esc(it.a)}</div>` : ''}${!isSong ? `<div class="li-s">📅 ${esc((it.date || '').replace(/-/g, '.'))}</div>` : ''}
-      ${it.n ? `<p>${esc(it.n)}</p>` : ''}<div class="li-w">${nameIcon(it.who)} ${esc(QN[it.who])}${isSong ? ' санал болгосон' : ''}</div></div>
+      ${it.n ? `<p>${esc(it.n)}</p>` : ''}${(it.ph || []).length ? `<div class="ph-row">${it.ph.map((id) => `<button class="ph" data-ph="${esc(id)}"><img data-pid="${esc(id)}" alt=""></button>`).join('')}</div>` : ''}<div class="li-w">${nameIcon(it.who)} ${esc(QN[it.who])}${isSong ? ' санал болгосон' : ''}</div></div>
       ${it.who === w ? `<button class="del" data-rm="${it.i}" aria-label="Устгах">×</button>` : ''}</div>`;
   }).join('');
   body.innerHTML = `<div class="card"><div class="mood-h">${isSong ? '🎵 Бие биедээ санал болгох дуунууд' : '📖 Хамтын дурсамж'}</div>
     <p class="tk-p">${isSong ? `Сонсоод таалагдсан дуугаа ${esc(QD[o])} санал болго 🎧` : 'Хамт хийсэн зүйлсээ огноотой нь тэмдэглээд үлдээгээрэй. Цаг хугацаа өнгөрөх тусам гоё түүх болно ✨'}</p>
     <form class="li-form" id="liF">${form}<button class="btn block">＋ Нэмэх</button></form></div>
     <div class="li-list">${items || `<p class="empty">${isSong ? 'Эхний дуугаа нэмээрэй 🎶' : 'Эхний дурсамжаа бичээрэй 🖊'}</p>`}</div>`;
-  $('#liF').onsubmit = (e) => {
+  let shots = [];   // [{d: dataURL}]
+  const drawPrev = () => { const pv = $('#phPrev'); if (pv) pv.innerHTML = shots.map((x, i) => `<span><img src="${x.d}" alt=""><button type="button" data-unph="${i}">×</button></span>`).join(''); };
+  const pin = $('#phIn');
+  if (pin) pin.onchange = async () => {
+    const files = [...pin.files].slice(0, 3 - shots.length); pin.value = '';
+    for (const f of files) { try { shots.push({ d: await shrinkPhoto(f) }); } catch (x) { toast('Энэ зургийг уншиж чадсангүй 🙈'); } }
+    if (shots.length >= 3) toast('3 хүртэл зураг нэмж болно 📷'); drawPrev();
+  };
+  $('#liF').onclick = (e) => { const u = e.target.closest('[data-unph]'); if (u) { shots.splice(+u.dataset.unph, 1); drawPrev(); } };
+  $('#liF').onsubmit = async (e) => {
     e.preventDefault(); const f = new FormData(e.target), v = (k) => String(f.get(k) || '').trim();
     if (!v('t')) return;
     if (isSong && v('u') && !safeUrl(v('u'))) return toast('Холбоос https:// -ээр эхлэх ёстой 🙂');
     const it = isSong ? { t: v('t'), a: v('a'), u: v('u'), n: v('n'), at: new Date().toISOString() }
-      : { d: undefined, date: v('d'), t: v('t'), e: v('e') || '💗', n: v('n'), at: new Date().toISOString() };
+      : { date: v('d'), t: v('t'), e: v('e') || '💗', n: v('n'), at: new Date().toISOString() };
+    if (!isSong && shots.length) {
+      const btn = e.target.querySelector('.btn'); btn.disabled = true; btn.textContent = '📷 Зураг хадгалж байна…';
+      try { it.ph = []; for (const x of shots) it.ph.push(await photoCloud.put(x.d)); }
+      catch (x) { btn.disabled = false; btn.textContent = '＋ Нэмэх'; (it.ph || []).forEach((id) => photoCloud.del(id)); return toast('Зураг хадгалж чадсангүй. Интернэтээ шалгаад дахин оролдоорой'); }
+    }
     const list = store.get(kind + '_' + w, []) || []; list.push(it); store.set(kind + '_' + w, list);
     burst(innerWidth / 2, innerHeight / 3); toast('Нэмэгдлээ! 💗'); renderList(w, kind);
   };
+  loadPhotos(body);
   body.onclick = (e) => {
+    const ph = e.target.closest('[data-ph]');
+    if (ph) { const src = ph.querySelector('img').src; if (src) modal(`<img class="ph-big" src="${src}" alt=""><button class="btn block" data-close>Хаах</button>`); return; }
     const r = e.target.closest('[data-rm]'); if (!r) return;
     if (!r.classList.contains('sure')) { r.classList.add('sure'); r.textContent = 'Устгах?'; return; }
-    const list = store.get(kind + '_' + w, []) || []; list.splice(+r.dataset.rm, 1); store.set(kind + '_' + w, list); renderList(w, kind);
+    const list = store.get(kind + '_' + w, []) || []; const [gone] = list.splice(+r.dataset.rm, 1);
+    (gone && gone.ph || []).forEach((id) => photoCloud.del(id));
+    store.set(kind + '_' + w, list); renderList(w, kind);
   };
 }
 
