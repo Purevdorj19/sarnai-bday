@@ -924,7 +924,7 @@ function quizCreate(w, prev) {
     root.innerHTML = `<div class="card qz-card"><span class="qz-badge">✏️ Тест зохиох</span><h3>Ангиллаа сонгоод өөрийн хариултыг тэмдэглэ</h3>
         <p>Таалагдахгүй асуултыг 🔄 дарж солино. ⚡ Блиц асуултад хариулах хүнд хугацаа тоологдоно.</p>
         <div class="qz-cats">${QCATS.map((c, ci) => `<button class="${on.has(ci) ? 'on' : ''}" data-cat="${ci}">${esc(c.name)}</button>`).join('')}</div>
-        <button class="btn soft block" data-deal style="margin-top:10px">🎲 Шинээр сугалах</button></div>` +
+        <button class="btn soft block" data-deal style="margin-top:10px">🎲 Random question</button></div>` +
       picks.map((p, k) => { const B = QALL[p.i]; return `<div class="qz-q"><div class="qz-tag">${esc(QCATS[B.c].name)}${B.t ? ` · ⏱ ${B.t}с` : ''}</div>
         <div class="t"><b>${k + 1}</b><span>${esc(B.q)}</span><button class="swap" data-swap="${k}" title="Өөр асуулт">🔄</button></div>
         <div class="qz-opts">${B.o.map((op, j) => `<button class="${p.a === j ? 'sel' : ''}" data-k="${k}" data-j="${j}">${esc(op)}</button>`).join('')}</div></div>`; }).join('') +
