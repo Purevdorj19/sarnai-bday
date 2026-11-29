@@ -317,6 +317,33 @@ nav.bottom button{font-size:10px;padding:8px 0}
 .days-list .soon{background:#fff2c9}
 .inst-card{position:relative;border:2px solid var(--pink2)}
 .inst-x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;color:var(--muted)}
+/* ---- Огноо сонгогч */
+.cdate{display:flex;align-items:center;gap:10px;width:100%;border:2px solid var(--line);background:linear-gradient(135deg,#fff,#fff4f8);border-radius:16px;padding:11px 14px;font:inherit;font-weight:800;color:var(--ink);text-align:left;transition:border-color .2s,transform .1s}
+.cdate:active{transform:scale(.98)}.cdate:hover{border-color:var(--pink)}
+.cdate .ci{font-size:22px;width:36px;height:36px;border-radius:12px;background:var(--bg2);display:grid;place-items:center;flex:none}
+.cdate .ct{flex:1}.cdate .cc{color:var(--pink);font-size:14px}
+.cdate.empty .ct{color:var(--muted);font-weight:700}
+.letter.ticket{background-image:none}
+.letter.ticket:has(.cal){background:linear-gradient(180deg,#fff,#fff6f9)}
+.cal{animation:fade .25s}
+.cal.slide-l{animation:calL .25s ease}.cal.slide-r{animation:calR .25s ease}
+@keyframes calL{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes calR{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-h div{text-align:center;line-height:1.1}
+.cal-h .cal-ico{display:block;font-size:30px;margin-bottom:2px}
+.cal-h b{font-size:20px;color:var(--rose);font-weight:900}.cal-h small{display:block;color:var(--muted);font-weight:800;font-size:12px}
+.cal-h button{width:42px;height:42px;border-radius:50%;border:0;background:var(--bg2);color:var(--rose);font-size:24px;font-weight:900;line-height:1}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-w span{font-size:11px;font-weight:900;color:var(--muted);padding:4px 0}.cal-w .we{color:var(--pink)}
+.cal-g button{aspect-ratio:1;border:0;border-radius:50%;background:transparent;font:inherit;font-weight:800;font-size:15px;color:var(--ink);transition:background .15s,transform .15s}
+.cal-g button:not(:disabled):hover{background:var(--bg2)}
+.cal-g button.today{box-shadow:inset 0 0 0 2px var(--pink2);color:var(--rose)}
+.cal-g button.sel{background:linear-gradient(135deg,#ff8fb3,#e8578a);color:#fff;box-shadow:0 6px 14px rgba(232,87,138,.35)}
+.cal-g button.pop{transform:scale(1.25);background:linear-gradient(135deg,#ff8fb3,#e8578a);color:#fff}
+.cal-g button:disabled{color:#d9c4cc;cursor:default}
+.cal-today{display:block;margin:12px auto 4px;border:0;background:var(--bg2);color:var(--rose);font-weight:900;border-radius:99px;padding:8px 16px;font:inherit;font-weight:900}
+.cal-today:disabled{opacity:.4}
 .coupon-note{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 8px}
 
 /* Доод цэс */
@@ -1251,6 +1278,48 @@ function hugAnim() {
   setTimeout(() => fx.remove(), 2600);
 }
 
+/* ---------- 🗓 Ягаан өнгийн хөөрхөн огноо сонгогч (утасны энгийн сонгогчийн оронд) */
+const MN_WD = ['Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба', 'Ням'];
+const MN_WD2 = ['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'];
+const MONTH_ICO = ['❄️', '💝', '🌱', '🌷', '🌸', '☀️', '🌻', '🍉', '🍂', '🎃', '🍁', '🎄'];
+const ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const prettyDate = (v) => { if (!v) return 'Огноо сонгох'; const [y, m, d] = v.split('-').map(Number); const wd = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+  return `${y} оны ${m}-р сарын ${d} · ${MN_WD[wd]}`; };
+function cuteDate(input, onPick) {
+  if (!input || input.dataset.cute) return; input.dataset.cute = '1';
+  input.type = 'hidden'; input.removeAttribute('required');
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cdate';
+  const paint = () => { const v = input.value; btn.innerHTML = `<span class="ci">${v ? MONTH_ICO[+v.slice(5, 7) - 1] : '🗓'}</span><span class="ct">${esc(prettyDate(v))}</span><span class="cc">▾</span>`; btn.classList.toggle('empty', !v); };
+  paint(); input.after(btn);
+  btn.onclick = () => {
+    const t = todayKey(); let [vy, vm] = (input.value || t).split('-').map(Number); vm--;
+    const m = modal('<div class="cal"></div><button class="btn soft block" data-close>Болих</button>');
+    const cal = m.querySelector('.cal');
+    const draw = () => {
+      const first = (new Date(Date.UTC(vy, vm, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(vy, vm + 1, 0)).getUTCDate();
+      let cells = ''; for (let i = 0; i < first; i++) cells += '<i></i>';
+      for (let d = 1; d <= days; d++) {
+        const v = ymd(vy, vm, d), off = (input.min && v < input.min) || (input.max && v > input.max);
+        cells += `<button type="button" data-d="${v}" class="${v === input.value ? 'sel' : ''} ${v === t ? 'today' : ''}" ${off ? 'disabled' : ''}>${d}</button>`;
+      }
+      cal.innerHTML = `<div class="cal-h"><button type="button" data-mv="-1" aria-label="Өмнөх сар">‹</button>
+          <div><span class="cal-ico">${MONTH_ICO[vm]}</span><b>${vm + 1}-р сар</b><small>${vy}</small></div>
+          <button type="button" data-mv="1" aria-label="Дараах сар">›</button></div>
+        <div class="cal-w">${MN_WD2.map((w, i) => `<span class="${i > 4 ? 'we' : ''}">${w}</span>`).join('')}</div>
+        <div class="cal-g">${cells}</div>
+        <button type="button" class="cal-today" data-d="${t}" ${(input.min && t < input.min) || (input.max && t > input.max) ? 'disabled' : ''}>🌸 Өнөөдөр</button>`;
+    };
+    draw();
+    cal.onclick = (e) => {
+      const mv = e.target.closest('[data-mv]'); if (mv) { vm += +mv.dataset.mv; if (vm < 0) { vm = 11; vy--; } if (vm > 11) { vm = 0; vy++; } cal.classList.remove('slide-l', 'slide-r'); void cal.offsetWidth; cal.classList.add(+mv.dataset.mv > 0 ? 'slide-l' : 'slide-r'); draw(); return; }
+      const d = e.target.closest('[data-d]'); if (!d || d.disabled) return;
+      input.value = d.dataset.d; paint(); d.classList.add('pop');
+      const r = d.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2);
+      setTimeout(() => { m.remove(); onPick && onPick(input.value); }, 220);
+    };
+  };
+}
+
 /* ---------- 💞 Уулзах хүртэл */
 function renderMeet() {
   const el = $('#meetCard'); if (!el) return;
@@ -1267,8 +1336,9 @@ function renderMeet() {
       <button class="btn block">💾 Хадгалах</button></form>
     <button class="btn soft block" data-meet>${left == null || left < 0 ? '📅 Огноо оруулах' : '✏️ Өөрчлөх'}</button>`;
   el.onclick = (e) => { if (e.target.closest('[data-meet]')) { $('#meetF').classList.toggle('hidden'); e.target.closest('[data-meet]').classList.add('hidden'); } };
+  cuteDate($('#meetD'));
   $('#meetF').onsubmit = (e) => {
-    e.preventDefault(); const d = $('#meetD').value; if (!d) return;
+    e.preventDefault(); const d = $('#meetD').value; if (!d) return toast('Эхлээд огноогоо сонгоорой 🗓');
     store.set('meet', { date: d, note: $('#meetN').value.trim().slice(0, 60), by: qWho() || '', at: new Date().toISOString() });
     burst(innerWidth / 2, innerHeight / 2); renderMeet();
   };
@@ -1400,7 +1470,7 @@ function renderList(w, kind) {
   const form = isSong
     ? `<input name="t" maxlength="80" placeholder="Дууны нэр *" required><input name="a" maxlength="60" placeholder="Дуучин">
        <input name="u" maxlength="300" placeholder="Холбоос (YouTube, Spotify…)" inputmode="url"><input name="n" maxlength="140" placeholder="Яагаад санал болгож байна вэ? 💭">`
-    : `<input name="d" type="date" required value="${todayKey()}"><input name="t" maxlength="80" placeholder="Гарчиг * (жишээ: Анх удаа видео дуудлага хийсэн)" required>
+    : `<input name="d" type="date" max="${todayKey()}" value="${todayKey()}"><input name="t" maxlength="80" placeholder="Гарчиг * (жишээ: Анх удаа видео дуудлага хийсэн)" required>
        <div class="mem-emo">${['💗', '😂', '🎉', '☕', '📞', '🎬', '🌙', '✈️'].map((x, i) => `<label><input type="radio" name="e" value="${x}" ${i ? '' : 'checked'}><span>${x}</span></label>`).join('')}</div>
        <textarea name="n" maxlength="400" rows="3" placeholder="Юу болсон бэ? 🖊"></textarea>
        ${photoCloud.on ? `<label class="ph-add">📷 Зураг нэмэх (3 хүртэл)<input type="file" id="phIn" accept="image/*" multiple hidden></label><div class="ph-prev" id="phPrev"></div>` : ''}`;
@@ -1419,6 +1489,7 @@ function renderList(w, kind) {
     <p class="tk-p">${isSong ? `Сонсоод таалагдсан дуугаа ${esc(QD[o])} санал болго 🎧` : 'Хамт хийсэн зүйлсээ огноотой нь тэмдэглээд үлдээгээрэй. Цаг хугацаа өнгөрөх тусам гоё түүх болно ✨'}</p>
     <form class="li-form" id="liF">${form}<button class="btn block">＋ Нэмэх</button></form></div>
     <div class="li-list">${items || `<p class="empty">${isSong ? 'Эхний дуугаа нэмээрэй 🎶' : 'Эхний дурсамжаа бичээрэй 🖊'}</p>`}</div>`;
+  if (!isSong) cuteDate($('#liF [name=d]'));
   let shots = [];   // [{d: dataURL}]
   const drawPrev = () => { const pv = $('#phPrev'); if (pv) pv.innerHTML = shots.map((x, i) => `<span><img src="${x.d}" alt=""><button type="button" data-unph="${i}">×</button></span>`).join(''); };
   const pin = $('#phIn');
