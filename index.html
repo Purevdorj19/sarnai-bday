@@ -615,11 +615,11 @@ $('#nav').onclick = (e) => {
 function typeInto(el, text, speed = 28) {
   return new Promise((res) => {
     let i = 0, done = false;
-    const chars = [...text];
-    const finish = () => { if (done) return; done = true; el.textContent = text; res(); };
-    el.closest('.letter')?.addEventListener('click', finish, { once: true });
+    const chars = [...text], tok = {}; el._tok = tok;          // шинэ бичвэр эхлэхэд хуучныг зогсооно
+    const finish = (e) => { if (done || el._tok !== tok) return; if (e && e.target.closest && e.target.closest('button')) return; done = true; el.textContent = text; res(); };
+    el.closest('.letter')?.addEventListener('click', finish);
     (function step() {
-      if (done) return;
+      if (done || el._tok !== tok) return;
       el.textContent = chars.slice(0, ++i).join('');
       if (i >= chars.length) return finish();
       setTimeout(step, chars[i - 1] === '\n' ? speed * 6 : speed);
@@ -630,14 +630,20 @@ function letterHTML(title, withBtn) {
   return `<div class="letter"><h3>${esc(title)}</h3><div class="body"></div>
     ${G.from ? `<div class="sign">— ${esc(G.from)}</div>` : ''}${withBtn ? '<button class="btn block">Хаах 💗</button>' : ''}</div>`;
 }
-function openLetter(title, text) {
+function openLetter(title, text, another) {
   const back = document.createElement('div'); back.className = 'modal-back';
   back.innerHTML = letterHTML(title, true);
   document.body.appendChild(back);
   const close = () => back.remove();
   back.onclick = (e) => { if (e.target === back) close(); };
-  back.querySelector('.btn').onclick = close;
-  typeInto(back.querySelector('.body'), text, 18);
+  const closeBtn = back.querySelector('.btn'); closeBtn.onclick = close;
+  const body = back.querySelector('.body');
+  if (another) {   // олон бичвэртэй дугтуй — «Өөр нэгийг» товч
+    const b = document.createElement('button'); b.className = 'btn soft block'; b.textContent = '🔄 Өөр нэгийг унших';
+    closeBtn.before(b);
+    b.onclick = () => { body.textContent = ''; typeInto(body, another(), 18); };
+  }
+  typeInto(body, text, 18);
 }
 
 /* ---------- Дугтуйнууд */
@@ -650,7 +656,16 @@ function renderEnvelopes() {
     const i = +b.dataset.i, e = G.envelopes[i];
     const list = store.get('env', []); if (!list.includes(i)) { list.push(i); store.set('env', list); }
     b.classList.add('opened');
-    openLetter(`${e.icon || '💌'} ${e.title}`, e.text);
+    const texts = (Array.isArray(e.texts) && e.texts.length) ? e.texts : [e.text || ''];
+    // Санамсаргүй сонгоно — өмнөх удаагийнхтай давхцахгүй
+    let last = store.get('envLast', {})[i];
+    const pick = () => {
+      let k = Math.floor(Math.random() * texts.length);
+      if (texts.length > 1 && k === last) k = (k + 1 + Math.floor(Math.random() * (texts.length - 1))) % texts.length;
+      last = k; try { const m = JSON.parse(localStorage.getItem('gift_envLast') || '{}'); m[i] = k; localStorage.setItem('gift_envLast', JSON.stringify(m)); } catch (x) {}
+      return texts[k];
+    };
+    openLetter(`${e.icon || '💌'} ${e.title}`, pick(), texts.length > 1 ? pick : null);
   };
 }
 
