@@ -214,6 +214,8 @@ nav.bottom button{position:relative}
 .qh-item .c{flex:1;font-size:15px}
 .qh-item b{font-size:18px;color:var(--deep)}
 .qz-list .mk{font-size:13px;color:var(--muted)}
+.qz-del{display:block;width:100%;margin-top:10px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:700;padding:8px}
+.qz-del.sure{color:#fff;background:#e35d6a;border-radius:999px}
 .qz-sticky{padding-top:6px}
 .coupon-note{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 8px}
 
@@ -891,7 +893,15 @@ function renderQuiz() {
     if (ht2) { try { localStorage.setItem('gift_qhTab', JSON.stringify(ht2.dataset.ht)); } catch (x) {} return renderQuiz(); }
     const hi = e.target.closest('[data-h]');
     if (hi) { const [who, i] = hi.dataset.h.split(':'); const q = (who === 'm' ? hm : ht)[+i];
-      return quizDetail(q, who === 'm' ? `${QG[w]} асуулт · ${QG[o]} хариулт` : `${QG[o]} асуулт · миний хариулт`, who === 'm' ? w : o, who === 'm' ? o : w); }
+      const owner = who === 'm' ? w : o;
+      // Түүхээс устгах: одоогийн тест бол quiz_x-ийг, өмнөх бол qhist_x-аас хасна
+      const del = () => {
+        const cur = store.get('quiz_' + owner, null);
+        if (cur && cur.at === q.at) store.set('quiz_' + owner, null);
+        else store.set('qhist_' + owner, store.get('qhist_' + owner, []).filter((x) => x.at !== q.at));
+        toast('Устгалаа 🗑'); renderQuiz();
+      };
+      return quizDetail(q, who === 'm' ? `${QG[w]} асуулт · ${QG[o]} хариулт` : `${QG[o]} асуулт · миний хариулт`, who === 'm' ? w : o, who === 'm' ? o : w, del); }
     const t = e.target.closest('[data-act]'); if (!t) return;
     const act = t.dataset.act;
     if (act === 'create') quizCreate(w, mine);
@@ -1021,7 +1031,7 @@ function quizPlay(o, quiz, demo) {
 const qDate = (iso) => { try { const d = new Date(iso); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; } catch (e) { return ''; } };
 const qCats = (q) => [...new Set((q.qs || []).map((x) => (x.c || '').split(' ')[0]).filter(Boolean))].join(' ') || '🧩';
 // Дэлгэрэнгүй: асуулт бүр — зохиогчийн хариулт (зөв) ба хариулагчийн сонголт
-function quizDetail(quiz, title, maker, taker) {
+function quizDetail(quiz, title, maker, taker, onDelete) {
   if (!quiz) return;
   const res = quiz.res;
   const mk = maker ? QN[maker] : 'Зохиогч', tk = taker ? QN[taker] : 'Хариулагч';
@@ -1034,7 +1044,15 @@ function quizDetail(quiz, title, maker, taker) {
   }).join('');
   modal(`<div class="tk-badge">📋 ${esc(title)}</div><div class="tk-p">${esc(qDate(quiz.at))}</div>
     <div class="qz-score">${res ? `${res.score}/${quiz.qs.length}` : '⏳'}</div>${res ? `<p class="tk-p">${esc(qVerdict(res.score, quiz.qs.length))}</p>` : ''}
-    <div class="qz-list">${rows}</div><button class="btn block" data-close>Хаах</button>`);
+    <div class="qz-list">${rows}</div><button class="btn block" data-close>Хаах</button>
+    ${onDelete ? '<button class="qz-del" data-del>🗑 Энэ тестийг түүхээс устгах</button>' : ''}`);
+  if (onDelete) {
+    const m = $$('.modal-back').pop(), d = m.querySelector('[data-del]');
+    d.onclick = () => {
+      if (!d.classList.contains('sure')) { d.classList.add('sure'); d.textContent = '⚠ Дахин дарж баталгаажуулна уу — сэргээх боломжгүй'; return; }
+      m.remove(); onDelete();
+    };
+  }
 }
 
 /* QR / кодлох туслахууд */
