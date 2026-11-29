@@ -7,6 +7,12 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#ffd6e4">
 <title>Чамд зориулав 🌸</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Сарнай 🌸">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -273,6 +279,33 @@ nav.bottom button{font-size:10px;padding:8px 0}
 [data-hug].sent{background:linear-gradient(135deg,#ffb3ca,#ff8fb3);box-shadow:0 0 0 6px rgba(255,143,179,.25)}
 .mood-grid button{transition:transform .12s,border-color .2s,background .2s}
 .mood-grid button:active{transform:scale(.92)}
+/* ------------------------------------------------ Зураг, өдрүүд, суулгах */
+.dr-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:18px;overflow:hidden;border:2px dashed var(--pink2);background:#fff;touch-action:none}
+.dr-wrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.dr-cols{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+.dr-cols button{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0}
+.dr-cols button.on{box-shadow:0 0 0 2px var(--ink)}
+.dr-tools{display:flex;flex-wrap:wrap;gap:6px}
+.dr-tools button{min-width:38px;height:38px;border-radius:12px;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-size:19px;padding:0 4px}
+.dr-tools button i{display:block;border-radius:50%;background:var(--ink)}
+.dr-tools button.on{border-color:var(--deep);background:var(--bg2)}
+.dr-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.dr-act .btn{padding:10px}
+#drCap{width:100%;border:2px solid var(--line);border-radius:14px;padding:11px 12px;font:inherit;outline:none;color:var(--ink)}
+.dr-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dr-gal .empty{grid-column:1/-1}
+.dr-th{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px;box-shadow:var(--shadow)}
+.dr-th canvas{width:100%;aspect-ratio:1;border-radius:10px;display:block}
+.dr-th span{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-top:4px}
+.days-big{text-align:center;line-height:1}.days-big b{font-size:60px;font-weight:900;color:var(--deep)}.days-big span{font-weight:900;color:var(--rose);margin-left:6px}
+.days-today{background:#fff2c9;border-radius:14px;padding:10px;text-align:center;font-weight:900;color:#8a5a00;margin:8px 0}
+.days-list{display:grid;gap:6px;margin-top:8px}
+.days-list div{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:14px;padding:9px 12px}
+.days-list span{font-weight:800;font-size:14px}.days-list small{display:block;font-weight:700;color:var(--muted);font-size:11px}
+.days-list b{color:var(--deep);white-space:nowrap}
+.days-list .soon{background:#fff2c9}
+.inst-card{position:relative;border:2px solid var(--pink2)}
+.inst-x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;color:var(--muted)}
 .coupon-note{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 8px}
 
 /* Доод цэс */
@@ -397,6 +430,8 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
       <button class="btn block" data-open="ny">✨ Салют үзэх</button>
       <div class="locked-note">2027 оны 00:00 цагт нээгдэнэ 🤫</div>
     </article>
+    <article class="card us-card inst-card hidden" id="installCard"></article>
+    <article class="card us-card" id="daysCard"></article>
     <article class="card us-card" id="moodCard"></article>
     <article class="card us-card" id="meetCard"></article>
     <article class="card us-card" id="adventCard"></article>
@@ -457,7 +492,7 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
   <button data-tab="env"><span>💌</span>Захидал</button>
   <button data-tab="wish"><span>⭐</span>Хүсэл</button>
   <button data-tab="quiz"><span>🧩</span>Тест<i class="dot hidden" id="quizDot"></i></button>
-  <button data-tab="us"><span>💞</span>Хамт</button>
+  <button data-tab="us"><span>💞</span>Хамт<i class="dot hidden" id="usDot"></i></button>
   <button data-tab="cpn"><span>🎟</span>Купон<i class="dot hidden" id="cpnDot"></i></button>
 </nav>
 
@@ -1148,7 +1183,7 @@ function whoGate(el, again) {
   el.onclick = (e) => { const b = e.target.closest('[data-who]'); if (!b) return; try { localStorage.setItem('gift_who', b.dataset.who); } catch (x) {} again(); renderUsAll(); };
   return null;
 }
-function renderUsAll() { renderMood(); renderMeet(); renderAdvent(); if (!$('#tab-us').classList.contains('hidden')) renderUs(); checkHugs(); }
+function renderUsAll() { renderInstall(); renderDays(); renderMood(); renderMeet(); renderAdvent(); drawNotify(); if (!$('#tab-us').classList.contains('hidden')) renderUs(); checkHugs(); }
 
 /* ---------- 🌤 Миний өнөөдөр */
 const MOODS = (G.moods && G.moods.length ? G.moods : [{ e: '😊', t: 'Баяртай' }, { e: '😴', t: 'Ядарсан' }, { e: '😢', t: 'Гунигтай' }, { e: '🔥', t: 'Эрч хүчтэй' }]);
@@ -1260,10 +1295,10 @@ function renderUs() {
   const w = whoGate(root, renderUs); clearInterval(usPoll);
   if (!w) return;
   const sec = store.get('usTab', 'game');
-  root.innerHTML = `<div class="seg" id="usSeg"><button data-us="game" class="${sec === 'game' ? 'on' : ''}">🎮 Тоглоом</button><button data-us="songs" class="${sec === 'songs' ? 'on' : ''}">🎵 Дуунууд</button><button data-us="mem" class="${sec === 'mem' ? 'on' : ''}">📖 Дурсамж</button></div><div id="usBody"></div>`;
+  root.innerHTML = `<div class="seg" id="usSeg"><button data-us="game" class="${sec === 'game' ? 'on' : ''}">🎮 Тоглоом</button><button data-us="songs" class="${sec === 'songs' ? 'on' : ''}">🎵 Дуунууд</button><button data-us="mem" class="${sec === 'mem' ? 'on' : ''}">📖 Дурсамж</button><button data-us="draw" class="${sec === 'draw' ? 'on' : ''}">🎨 Зураг</button></div><div id="usBody"></div>`;
   $('#usSeg').onclick = (e) => { const b = e.target.closest('[data-us]'); if (!b) return; try { localStorage.setItem('gift_usTab', JSON.stringify(b.dataset.us)); } catch (x) {} renderUs(); };
   root.onclick = null;
-  if (sec === 'game') renderGame(w); else if (sec === 'songs') renderList(w, 'songs'); else renderList(w, 'mem');
+  if (sec === 'game') renderGame(w); else if (sec === 'songs') renderList(w, 'songs'); else if (sec === 'draw') { renderDraw(w); $('#usDot').classList.add('hidden'); } else renderList(w, 'mem');
 }
 
 /* 🎮 Икс-Тойрог: 🌸 эсвэл 💙, ээлж бүр cloud-д */
@@ -1345,6 +1380,200 @@ function renderList(w, kind) {
     const list = store.get(kind + '_' + w, []) || []; list.splice(+r.dataset.rm, 1); store.set(kind + '_' + w, list); renderList(w, kind);
   };
 }
+
+/* ===================================================================== 🎨 ХАМТЫН ЗУРГИЙН САМБАР
+   Зургийг пиксел биш, зурсан зураасаар нь (0–255 координат) хадгална → маш жижиг хэмжээтэй,
+   нээхэд дахин "өөрөө зурагдана". Тусдаа cloud баримтад (docId_d) хадгална. */
+const DCOLS = ['#e8578a', '#ff9ab8', '#c23d6e', '#f6a623', '#4caf7a', '#4a8fe7', '#8e5bd6', '#3b2430', '#ffffff'];
+const DSIZES = [3, 7, 14];
+const DSTAMPS = ['💗', '🌸', '⭐', '😊', '🐱', '☕'];
+const dEnc = (strokes) => {   // [type, a, b, n_hi, n_lo, x,y,...] → base64
+  const out = [];
+  strokes.forEach((s) => {
+    if (s.st != null) { out.push(1, s.st, 0, 0, 1, s.p[0], s.p[1]); return; }
+    const n = Math.min(65535, s.p.length / 2); out.push(0, s.c, s.w, n >> 8, n & 255); for (let i = 0; i < n * 2; i++) out.push(s.p[i]);
+  });
+  let bin = ''; out.forEach((x) => { bin += String.fromCharCode(x & 255); }); return btoa(bin);
+};
+const dDec = (b64) => {
+  const a = Uint8Array.from(atob(b64 || ''), (c) => c.charCodeAt(0)), res = []; let i = 0;
+  while (i + 5 <= a.length) {
+    const t = a[i], x = a[i + 1], y = a[i + 2], n = (a[i + 3] << 8) | a[i + 4]; i += 5;
+    const p = Array.from(a.slice(i, i + n * 2)); i += n * 2;
+    res.push(t === 1 ? { st: x, p } : { c: x, w: y, p });
+  }
+  return res;
+};
+// Зураасуудыг canvas дээр зурах (upto: хэдэн цэг хүртэл — дахин тоглуулахад)
+function dRender(cv, strokes, upto = Infinity) {
+  const x = cv.getContext('2d'), W = cv.width, k = W / 255; let used = 0;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const s of strokes) {
+    if (used >= upto) break;
+    if (s.st != null) { x.font = `${W * 0.13}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(DSTAMPS[s.st] || '💗', s.p[0] * k, s.p[1] * k); used++; continue; }
+    const pts = s.p.length / 2, m = Math.min(pts, upto - used); used += m;
+    x.strokeStyle = DCOLS[s.c] || '#e8578a'; x.lineWidth = (DSIZES[s.w] || 7) * k * 1.2;
+    x.beginPath(); x.moveTo(s.p[0] * k, s.p[1] * k);
+    if (m === 1) x.lineTo(s.p[0] * k + 0.1, s.p[1] * k);
+    for (let j = 1; j < m; j++) x.lineTo(s.p[j * 2] * k, s.p[j * 2 + 1] * k);
+    x.stroke();
+  }
+}
+const dCount = (strokes) => strokes.reduce((n, s) => n + (s.st != null ? 1 : s.p.length / 2), 0);
+function dReplay(cv, strokes) {   // аажмаар өөрөө зурагдана
+  const total = dCount(strokes), dur = Math.min(2500, 400 + total * 6), t0 = performance.now();
+  (function f(t) { const u = Math.ceil(total * Math.min(1, (t - t0) / dur)); dRender(cv, strokes, u); if (u < total && cv.isConnected) requestAnimationFrame(f); })(t0);
+}
+
+/* Тусдаа cloud баримт */
+const drawCloud = (() => {
+  const C = G.cloud || {}, on = !!(C.projectId && C.docId);
+  const url = on ? `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/gifts/${encodeURIComponent(C.docId + '_d')}` : '';
+  const get = async () => { const r = await fetch(url, { cache: 'no-store' }); if (r.status === 404) return {}; if (!r.ok) throw new Error(r.status); const j = await r.json(); return JSON.parse(j.fields?.data?.stringValue || '{}'); };
+  return {
+    local: () => store.get('draws', {}) || {},
+    async pull() { if (!on) return false; try { const d = await get(); localStorage.setItem('gift_draws', JSON.stringify(d)); return true; } catch (e) { return false; } },
+    async add(w, item) {
+      const loc = this.local(); (loc['draw_' + w] = loc['draw_' + w] || []).unshift(item); loc['draw_' + w] = loc['draw_' + w].slice(0, 15);
+      localStorage.setItem('gift_draws', JSON.stringify(loc));
+      if (!on) return true;
+      for (let i = 0; i < 3; i++) {
+        try {
+          const d = await get(); const list = (d['draw_' + w] || []).filter((x) => x.at !== item.at); list.unshift(item); d['draw_' + w] = list.slice(0, 15);
+          let body = JSON.stringify(d);
+          while (body.length > 95000 && d['draw_' + w].length > 1) { d['draw_' + w].pop(); body = JSON.stringify(d); }   // хэмжээний хязгаар
+          const r = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { data: { stringValue: body }, updatedAt: { stringValue: new Date().toISOString() } } }) });
+          if (!r.ok) throw new Error(r.status);
+          localStorage.setItem('gift_draws', body); return true;
+        } catch (e) { await new Promise((r) => setTimeout(r, 1500)); }
+      }
+      return false;
+    },
+    async remove(w, at) {
+      const loc = this.local(); loc['draw_' + w] = (loc['draw_' + w] || []).filter((x) => x.at !== at); localStorage.setItem('gift_draws', JSON.stringify(loc));
+      if (!on) return;
+      try { const d = await get(); d['draw_' + w] = (d['draw_' + w] || []).filter((x) => x.at !== at);
+        await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(d) }, updatedAt: { stringValue: new Date().toISOString() } } }) }); } catch (e) {}
+    },
+  };
+})();
+
+function renderDraw(w) {
+  const body = $('#usBody'), o = qOther(w);
+  let strokes = [], cur = null, col = 0, size = 1, stamp = null;
+  body.innerHTML = `<div class="card"><div class="mood-h">🎨 ${esc(QD[o])} зураг зурж илгээх</div>
+    <div class="dr-wrap"><canvas id="drCv" width="600" height="600"></canvas></div>
+    <div class="dr-cols">${DCOLS.map((c, i) => `<button data-col="${i}" style="background:${c}" class="${i === 0 ? 'on' : ''}" aria-label="Өнгө"></button>`).join('')}</div>
+    <div class="dr-tools">${DSIZES.map((s, i) => `<button data-size="${i}" class="${i === 1 ? 'on' : ''}"><i style="width:${s + 3}px;height:${s + 3}px"></i></button>`).join('')}
+      ${DSTAMPS.map((s, i) => `<button data-stamp="${i}">${s}</button>`).join('')}</div>
+    <div class="dr-act"><button class="btn soft" data-undo>↶ Буцаах</button><button class="btn soft" data-clear>🗑 Арилгах</button></div>
+    <input id="drCap" maxlength="60" placeholder="Нэмэлт үг (заавал биш) 💭">
+    <button class="btn block" data-send>💌 ${esc(QD[o])} илгээх</button></div>
+    <div class="mood-h" style="margin:16px 4px 8px">🖼 Бидний зургууд</div><div class="dr-gal" id="drGal"></div>`;
+  const cv = $('#drCv'); dRender(cv, strokes);
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(255, Math.round((e.clientX - r.left) / r.width * 255))), Math.max(0, Math.min(255, Math.round((e.clientY - r.top) / r.height * 255)))]; };
+  let raf = 0; const redraw = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; dRender(cv, cur ? strokes.concat([cur]) : strokes); }); };
+  cv.onpointerdown = (e) => {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x, y] = pos(e);
+    if (stamp != null) { strokes.push({ st: stamp, p: [x, y] }); redraw(); return; }
+    cur = { c: col, w: size, p: [x, y] }; redraw();
+  };
+  cv.onpointermove = (e) => {
+    if (!cur) return; const [x, y] = pos(e), n = cur.p.length;
+    if (Math.abs(x - cur.p[n - 2]) + Math.abs(y - cur.p[n - 1]) >= 2) { cur.p.push(x, y); redraw(); }
+  };
+  cv.onpointerup = cv.onpointercancel = () => { if (cur) { strokes.push(cur); cur = null; redraw(); } };
+  body.onclick = async (e) => {
+    const c = e.target.closest('[data-col]'), s = e.target.closest('[data-size]'), st = e.target.closest('[data-stamp]');
+    if (c) { col = +c.dataset.col; stamp = null; $$('.dr-cols button, .dr-tools [data-stamp]').forEach((b) => b.classList.remove('on')); c.classList.add('on'); }
+    if (s) { size = +s.dataset.size; stamp = null; $$('.dr-tools button').forEach((b) => b.classList.remove('on')); s.classList.add('on'); }
+    if (st) { stamp = +st.dataset.stamp; $$('.dr-tools button').forEach((b) => b.classList.remove('on')); st.classList.add('on'); }
+    if (e.target.closest('[data-undo]')) { strokes.pop(); redraw(); }
+    if (e.target.closest('[data-clear]')) { strokes = []; redraw(); }
+    const sb = e.target.closest('[data-send]');
+    if (sb && !sb.disabled) {
+      if (!strokes.length) return toast('Эхлээд нэг юм зураарай 🎨');
+      sb.disabled = true; sb.textContent = '💌 Илгээж байна…';
+      const item = { d: dEnc(strokes), cap: $('#drCap').value.trim().slice(0, 60), at: new Date().toISOString() };
+      const ok = await drawCloud.add(w, item);
+      hugAnim(); toast(ok ? `Илгээлээ! ${QN[o]} «Хамт → Зураг» хэсгээс харна 💗` : 'Интернэтгүй байна — утсан дээр хадгаллаа');
+      renderDraw(w);
+    }
+    const g = e.target.closest('[data-view]');
+    if (g) {
+      const [who, at] = g.dataset.view.split('|'); const it = (drawCloud.local()['draw_' + who] || []).find((x) => x.at === at); if (!it) return;
+      const m = modal(`<div class="tk-badge">${nameIcon(who)} ${esc(QN[who])} · ${esc(qDate(it.at))}</div><div class="dr-wrap"><canvas width="600" height="600"></canvas></div>
+        ${it.cap ? `<p style="font-family:Caveat,cursive;font-size:26px;margin:10px 0 0;color:#5a2b40">${esc(it.cap)}</p>` : ''}
+        <button class="btn soft block" data-replay>▶ Дахин тоглуулах</button><button class="btn block" data-close>Хаах</button>
+        ${who === w ? '<button class="qz-del" data-dd>🗑 Устгах</button>' : ''}`);
+      const strokes2 = dDec(it.d), cv2 = m.querySelector('canvas'); dReplay(cv2, strokes2);
+      m.querySelector('[data-replay]').onclick = () => dReplay(cv2, strokes2);
+      const dd = m.querySelector('[data-dd]');
+      if (dd) dd.onclick = async () => { if (!dd.classList.contains('sure')) { dd.classList.add('sure'); dd.textContent = '⚠ Дахин дарж устгана уу'; return; } m.remove(); await drawCloud.remove(w, at); drawGallery(w); };
+    }
+  };
+  drawGallery(w);
+  drawCloud.pull().then((ok) => { if (ok && $('#drGal')) drawGallery(w); });
+}
+function drawGallery(w) {
+  const el = $('#drGal'); if (!el) return;
+  const loc = drawCloud.local();
+  const all = ['s', 'p'].flatMap((x) => (loc['draw_' + x] || []).map((it) => Object.assign({ who: x }, it))).sort((a, b) => b.at.localeCompare(a.at));
+  try { localStorage.setItem('gift_drawSeen', String(((loc['draw_' + qOther(w)] || [])[0] || {}).at || '')); } catch (e) {}
+  el.innerHTML = all.length ? all.map((it) => `<button class="dr-th" data-view="${it.who}|${esc(it.at)}"><canvas width="200" height="200" data-d="${esc(it.d)}"></canvas>
+      <span>${nameIcon(it.who)} ${esc(qDate(it.at).slice(5))}</span></button>`).join('') : '<p class="empty">Одоохондоо зураг алга. Эхнийхийг зураарай 🖌</p>';
+  el.querySelectorAll('canvas[data-d]').forEach((c) => { try { dRender(c, dDec(c.dataset.d)); } catch (e) {} });
+}
+// Нөгөө хүн шинэ зураг илгээсэн бол «Хамт» дээр цэг
+async function drawNotify() {
+  const w = qWho(); if (!w || !QN[w]) return;
+  await drawCloud.pull();
+  const latest = ((drawCloud.local()['draw_' + qOther(w)] || [])[0] || {}).at || '';
+  if (latest && latest !== (localStorage.getItem('gift_drawSeen') || '')) $('#usDot').classList.remove('hidden');
+}
+
+/* ===================================================================== 💗 ЧУХАЛ ӨДРҮҮД */
+function renderDays() {
+  const el = $('#daysCard'); if (!el || !G.metDate) { if (el) el.classList.add('hidden'); return; }
+  const t = todayKey(), since = dayDiff(t, G.metDate) + (G.countFirstDay ? 1 : 0);
+  // Ирэх тэмдэглэлт өдрүүд: 100, 200…, 365, 500, 1000 болон жил бүрийн ой, config-ийн importantDays
+  const up = [];
+  [100, 200, 300, 365, 400, 500, 600, 700, 730, 800, 900, 1000, 1095, 1500, 2000].forEach((n) => {
+    const d = new Date(new Date(G.metDate + 'T00:00:00Z').getTime() + (n - (G.countFirstDay ? 1 : 0)) * 86400e3).toISOString().slice(0, 10);
+    if (d >= t) up.push({ d, title: n % 365 === 0 ? `Танилцсаны ${n / 365} жил 🎉` : `Танилцсаны ${n} дахь өдөр 💯` });
+  });
+  const y0 = +t.slice(0, 4);
+  (G.importantDays || []).forEach((x) => { for (const y of [y0, y0 + 1]) { const d = `${y}-${x.md}`; if (d >= t) { up.push({ d, title: x.title }); break; } } });
+  up.sort((a, b) => a.d.localeCompare(b.d));
+  const seen = new Set(); const next = up.filter((x) => !seen.has(x.d + x.title) && seen.add(x.d + x.title)).slice(0, 4);
+  const today = next.filter((x) => x.d === t);
+  el.innerHTML = `<div class="mood-h">💗 Бидний өдрүүд</div>
+    <div class="days-big"><b>${since}</b><span>өдөр</span></div>
+    <p class="tk-p" style="text-align:center;margin-top:-4px">танилцаад ${esc(G.metDate.replace(/-/g, '.'))}-аас хойш</p>
+    ${today.length ? `<div class="days-today">🎉 Өнөөдөр: ${today.map((x) => esc(x.title)).join(', ')}</div>` : ''}
+    <div class="days-list">${next.filter((x) => x.d !== t).map((x) => { const n = dayDiff(x.d, t);
+      return `<div class="${n <= 7 ? 'soon' : ''}"><span>${esc(x.title)}<small>${esc(x.d.replace(/-/g, '.'))}</small></span><b>${n <= 7 ? '⏰ ' : ''}${n} өдөр</b></div>`; }).join('')}</div>`;
+  if (today.length && localStorage.getItem('gift_dayCele') !== t) { try { localStorage.setItem('gift_dayCele', t); } catch (e) {} setTimeout(() => addConfetti(140), 600); }
+}
+
+/* ===================================================================== 📲 УТАСНЫ АПП (PWA) */
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; renderInstall(); });
+function renderInstall() {
+  const el = $('#installCard'); if (!el) return;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (standalone || localStorage.getItem('gift_installHide') === '1' || (!installEvt && !ios)) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  el.innerHTML = `<button class="inst-x" data-ix aria-label="Хаах">×</button><div class="mood-h">📲 Утсандаа апп болгож суулгах</div>
+    ${installEvt ? `<p class="tk-p">Нүүр дэлгэцэнд 🌸 дүрс нэмэгдэж, нэг дараад шууд орно.</p><button class="btn block" data-inst>📲 Суулгах</button>`
+      : `<p class="tk-p">Safari-ийн доод хэсгийн <b>Share ⬆️</b> товч → <b>«Add to Home Screen»</b> → <b>Add</b> дараарай. Нүүр дэлгэцэнд 🌸 дүрс гарна.</p>`}`;
+  el.onclick = async (e) => {
+    if (e.target.closest('[data-ix]')) { try { localStorage.setItem('gift_installHide', '1'); } catch (x) {} el.classList.add('hidden'); }
+    if (e.target.closest('[data-inst]') && installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r && r.outcome === 'accepted') { el.classList.add('hidden'); toast('Суулгалаа! 🌸'); } else renderInstall(); }
+  };
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 /* QR / кодлох туслахууд */
 const b64e = (o) => { const bytes = new TextEncoder().encode(JSON.stringify(o)); let bin = ''; bytes.forEach((x) => { bin += String.fromCharCode(x); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
