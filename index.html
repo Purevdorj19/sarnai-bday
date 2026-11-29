@@ -263,6 +263,16 @@ nav.bottom button{position:relative}
 nav.bottom button{font-size:10px;padding:8px 0}
 .logout{display:block;margin:8px auto 0;border:1px solid var(--line);background:rgba(255,255,255,.7);border-radius:99px;padding:4px 12px;font-size:11px;font-weight:800;color:var(--muted)}
 .logout.sure{background:#e35d6a;color:#fff;border-color:#e35d6a}
+.hug-fx{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
+.hug-big{position:absolute;left:50%;top:42%;font-size:96px;transform:translate(-50%,-50%) scale(.2);opacity:0;animation:hugpop 1.6s cubic-bezier(.2,1.4,.4,1) forwards;will-change:transform,opacity;filter:drop-shadow(0 10px 24px rgba(232,87,138,.35))}
+@keyframes hugpop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}40%{transform:translate(-50%,-50%) scale(.95)}55%{transform:translate(-50%,-50%) scale(1.05)}80%{opacity:1}100%{transform:translate(-50%,-62%) scale(1);opacity:0}}
+.hug-fx i{position:absolute;bottom:-40px;font-style:normal;font-size:calc(26px * var(--s));opacity:0;animation:hugfloat 2s ease-out forwards;will-change:transform,opacity}
+@keyframes hugfloat{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-75vh) scale(1.1);opacity:0}}
+[data-hug]{transition:transform .15s,background .3s}
+[data-hug]:active{transform:scale(.96)}
+[data-hug].sent{background:linear-gradient(135deg,#ffb3ca,#ff8fb3);box-shadow:0 0 0 6px rgba(255,143,179,.25)}
+.mood-grid button{transition:transform .12s,border-color .2s,background .2s}
+.mood-grid button:active{transform:scale(.92)}
 .coupon-note{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 8px}
 
 /* Доод цэс */
@@ -1158,9 +1168,14 @@ function renderMood() {
   el.onclick = (e) => {
     const m = e.target.closest('[data-mood]');
     if (m) { store.set('mood_' + w, { e: m.dataset.mood, day: t, at: new Date().toISOString() }); burst(e.clientX, e.clientY); renderMood(); toast('Хадгаллаа! ' + QD[o] + ' харагдана 💗'); }
-    if (e.target.closest('[data-hug]')) {
-      const h = store.get('hug_' + o, []); h.push(new Date().toISOString()); store.set('hug_' + o, h.slice(-50));
-      hugAnim(); toast(`🤗 Тэврэлт илгээлээ! ${QN[o]} сайт руу ороход харагдана`);
+    const hb = e.target.closest('[data-hug]');
+    if (hb && !hb.disabled) {
+      hugAnim();                                                      // эхлээд анимаци — шууд мэдрэгдэнэ
+      hb.disabled = true; hb.classList.add('sent'); hb.textContent = '💗 Тэврэлт илгээгдлээ!';
+      requestAnimationFrame(() => setTimeout(() => {                  // хадгалалтыг анимацийн дараа хийнэ
+        const h = store.get('hug_' + o, []); h.push(new Date().toISOString()); store.set('hug_' + o, h.slice(-50));
+      }, 50));
+      setTimeout(() => { hb.disabled = false; hb.classList.remove('sent'); hb.textContent = `🤗 ${QD[o]} тэврэлт илгээх`; }, 2500);
     }
   };
 }
@@ -1176,7 +1191,19 @@ function checkHugs() {
       <button class="btn block" data-close>🤗 Баярлалаа</button>`);
   }
 }
-function hugAnim() { for (let i = 0; i < 4; i++) setTimeout(() => addConfetti(30, innerWidth / 2, innerHeight * 0.6, 12), i * 180); }
+// Тэврэлтийн анимаци: зөвхөн CSS transform/opacity — утсан дээр гацахгүй
+function hugAnim() {
+  document.querySelectorAll('.hug-fx').forEach((x) => x.remove());
+  const fx = document.createElement('div'); fx.className = 'hug-fx'; fx.setAttribute('aria-hidden', 'true');
+  let h = '<div class="hug-big">🤗</div>';
+  for (let i = 0; i < 14; i++) {
+    const x = (Math.random() * 80 + 10).toFixed(1), d = (Math.random() * .6).toFixed(2), s = (Math.random() * .7 + .7).toFixed(2), dx = (Math.random() * 60 - 30).toFixed(0);
+    h += `<i style="left:${x}%;animation-delay:${d}s;--s:${s};--dx:${dx}px">${['💗', '💕', '💖', '🌸'][i % 4]}</i>`;
+  }
+  fx.innerHTML = h; document.body.appendChild(fx);
+  if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (e) {}
+  setTimeout(() => fx.remove(), 2600);
+}
 
 /* ---------- 💞 Уулзах хүртэл */
 function renderMeet() {
@@ -1432,7 +1459,9 @@ $('#printBtn').onclick = () => {
 
 /* ---------- Конфетти / жижиг тэсрэлт */
 const fx = $('#fx'), fctx = fx.getContext('2d'); let parts = [], fxRun = false;
-function sizeFx() { fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; fctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }
+const HEART = (() => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d');
+  x.font = '40px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('💗', 24, 27); return c; })();
+function sizeFx() { const r = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * r; fx.height = innerHeight * r; fctx.setTransform(r, 0, 0, r, 0, 0); }
 addEventListener('resize', sizeFx); sizeFx();
 const PINKS = ['#ff8fb3', '#e8578a', '#ffc2d4', '#ffd36b', '#ffffff', '#c9a7ff', '#ff6f9f'];
 function addConfetti(n, x, y, spread) {
@@ -1448,7 +1477,7 @@ function fxLoop() {
   parts.forEach((p) => {
     p.vy += .12; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; if (p.y > innerHeight + 30) p.life = 0;
     fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.a); fctx.fillStyle = p.c;
-    if (p.heart) { fctx.font = p.r * 2.4 + 'px serif'; fctx.fillText('💗', -p.r, p.r); }
+    if (p.heart) { const z = p.r * 2.4; fctx.drawImage(HEART, -z / 2, -z / 2, z, z); }
     else fctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
     fctx.restore();
   });
