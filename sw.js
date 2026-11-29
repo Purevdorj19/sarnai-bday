@@ -1,5 +1,5 @@
 /* Сарнайн апп — сүлжээ эхэлж (network-first), интернэтгүй бол хадгалсан хувилбар */
-const CACHE = 'sarnai-v1';
+const CACHE = 'sarnai-v2';
 const SHELL = ['./', 'index.html', 'config.js', 'qrcode.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
