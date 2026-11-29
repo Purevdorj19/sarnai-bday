@@ -217,6 +217,52 @@ nav.bottom button{position:relative}
 .qz-del{display:block;width:100%;margin-top:10px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:700;padding:8px}
 .qz-del.sure{color:#fff;background:#e35d6a;border-radius:999px}
 .qz-sticky{padding-top:6px}
+/* ------------------------------------------------ Хамт */
+.us-card{margin-bottom:16px}
+.mood-h{font-weight:900;color:var(--rose);font-size:17px;margin-bottom:8px}
+.mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mood-grid button{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 2px;font-size:11px;font-weight:800;color:var(--muted)}
+.mood-grid button span{display:block;font-size:24px;margin-bottom:2px}
+.mood-grid button.sel{border-color:var(--deep);background:var(--bg2);color:var(--rose)}
+.mood-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mood-p{background:var(--bg);border-radius:16px;padding:10px;text-align:center}
+.mood-p .who{font-weight:800;font-size:13px}.mood-p .big{font-size:34px;line-height:1.3}.mood-p .sub{font-size:12px;color:var(--muted)}
+.meet-n{font-size:56px;font-weight:900;color:var(--deep);text-align:center;line-height:1}
+.meet-l{text-align:center;font-weight:800;color:var(--rose);margin-bottom:6px}
+.meet-f{display:grid;gap:8px;margin-top:10px}
+.meet-f input,.li-form input,.li-form textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink);outline:none}
+.meet-f input:focus,.li-form input:focus,.li-form textarea:focus{border-color:var(--pink)}
+.adv-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.adv-grid button{aspect-ratio:1;border:0;border-radius:12px;background:linear-gradient(160deg,#ffd0df,#ffb3ca);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;color:#fff}
+.adv-grid button b{font-size:12px;line-height:1}.adv-grid button span{font-size:16px}
+.adv-grid button.lock{background:#f3e6eb;color:var(--muted);opacity:.75}
+.adv-grid button.opened{background:#fff;border:2px solid var(--pink2);color:var(--rose)}
+.ttt-card{text-align:center}
+.ttt-score{display:flex;justify-content:space-between;font-weight:800;font-size:14px}
+.ttt-score b{font-size:20px;color:var(--deep)}
+.ttt-status{margin:12px 0;font-weight:900;color:var(--muted)}
+.ttt-status.my{color:var(--rose)}
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto}
+.ttt button{aspect-ratio:1;border:2px solid var(--line);border-radius:18px;background:var(--bg);font-size:40px;padding:0}
+.ttt button:not(:disabled):hover{background:var(--bg2)}
+.ttt button.win{background:#fff2c9;border-color:var(--gold)}
+.li-form{display:grid;gap:8px;margin-top:6px}
+.mem-emo{display:flex;flex-wrap:wrap;gap:6px}
+.mem-emo input{display:none}.mem-emo span{display:inline-block;font-size:20px;padding:5px 8px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer}
+.mem-emo input:checked+span{border-color:var(--deep);background:var(--bg2)}
+.li-list{display:grid;gap:10px;margin-top:14px}
+.li{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)}
+.li-ico{font-size:26px;flex:none}.li-b{flex:1;min-width:0}
+.li-b b{display:block;word-break:break-word}.li-b a{color:var(--rose);text-decoration:none}
+.li-s{font-size:12px;color:var(--muted);font-weight:700}
+.li-b p{margin:6px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.li-w{font-size:11px;color:var(--muted);margin-top:6px;font-weight:800}
+.li .del{border:0;background:none;color:var(--muted);font-size:18px;flex:none;padding:0 4px}
+.li .del.sure{font-size:12px;font-weight:800;color:#fff;background:#e35d6a;border-radius:99px;padding:4px 8px}
+.mem-month{font-weight:900;color:var(--rose);margin:8px 0 -2px 4px;font-size:14px}
+nav.bottom button{font-size:10px;padding:8px 0}
+.logout{display:block;margin:8px auto 0;border:1px solid var(--line);background:rgba(255,255,255,.7);border-radius:99px;padding:4px 12px;font-size:11px;font-weight:800;color:var(--muted)}
+.logout.sure{background:#e35d6a;color:#fff;border-color:#e35d6a}
 .coupon-note{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 8px}
 
 /* Доод цэс */
@@ -324,6 +370,7 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
     <h1 id="helloName">Сайн уу</h1>
     <p id="welcome"></p>
     <div id="syncBadge" class="sync hidden"></div>
+    <button id="logoutBtn" class="logout hidden"></button>
   </header>
 
   <!-- Нүүр -->
@@ -340,6 +387,9 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
       <button class="btn block" data-open="ny">✨ Салют үзэх</button>
       <div class="locked-note">2027 оны 00:00 цагт нээгдэнэ 🤫</div>
     </article>
+    <article class="card us-card" id="moodCard"></article>
+    <article class="card us-card" id="meetCard"></article>
+    <article class="card us-card" id="adventCard"></article>
     <article class="card yt-card hidden" id="ytCard">
       <div class="yt-h">🎵 Чамд зориулсан дуу</div>
       <div class="yt-box"><div id="ytPlayer"></div></div>
@@ -375,6 +425,13 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
     <div id="quizRoot"></div>
   </section>
 
+  <!-- Хамт -->
+  <section class="tab hidden" id="tab-us">
+    <h2 class="section-h">💞 Хамтдаа</h2>
+    <p class="section-p">Тоглоом, дуу, дурсамж: хоёулаа нэмж, хоёулаа харна.</p>
+    <div id="usRoot"></div>
+  </section>
+
   <!-- Купон -->
   <section class="tab hidden" id="tab-cpn">
     <h2 class="section-h">🎟 Чамд зориулсан купонууд</h2>
@@ -390,6 +447,7 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
   <button data-tab="env"><span>💌</span>Захидал</button>
   <button data-tab="wish"><span>⭐</span>Хүсэл</button>
   <button data-tab="quiz"><span>🧩</span>Тест<i class="dot hidden" id="quizDot"></i></button>
+  <button data-tab="us"><span>💞</span>Хамт</button>
   <button data-tab="cpn"><span>🎟</span>Купон<i class="dot hidden" id="cpnDot"></i></button>
 </nav>
 
@@ -441,7 +499,8 @@ const G = window.GIFT || {};
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const SYNC_KEYS = ['wishes', 'together', 'env', 'cpn', 'cpnOpen', 'quiz_s', 'quiz_p', 'qhist_s', 'qhist_p'];
+const SYNC_KEYS = ['wishes', 'together', 'env', 'cpn', 'cpnOpen', 'quiz_s', 'quiz_p', 'qhist_s', 'qhist_p',
+  'mood_s', 'mood_p', 'hug_s', 'hug_p', 'meet', 'adv', 'ttt', 'songs_s', 'songs_p', 'mem_s', 'mem_p'];
 const store = {
   get(k, d) { try { const v = localStorage.getItem('gift_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('gift_' + k, JSON.stringify(v)); } catch (e) {} if (SYNC_KEYS.includes(k)) cloud.push(k); },
@@ -630,7 +689,9 @@ $('#pad').onclick = (e) => {
   else if (code.length < 4) code += k;
   drawDots(); $('#lockMsg').textContent = '';
   if (code.length === 4) setTimeout(() => {
-    if (code === String(G.password || '0703')) { $('#lockMsg').textContent = '💗'; setTimeout(unlock, 250); }
+    // Хүн бүр өөрийн кодоор нэвтэрнэ: код нь хэн болохыг тодорхойлно
+    const who = code === String(G.password || '0703') ? 's' : (G.passwordP && code === String(G.passwordP)) ? 'p' : null;
+    if (who) { try { localStorage.setItem('gift_who', who); } catch (x) {} $('#lockMsg').textContent = who === 's' ? '💗' : '💙'; setTimeout(unlock, 250); }
     else { $('#dots').classList.add('shake'); $('#lockMsg').textContent = 'Буруу байна, дахиад оролдоорой 🙈';
       setTimeout(() => { $('#dots').classList.remove('shake'); code = ''; drawDots(); }, 500); }
   }, 120);
@@ -643,14 +704,23 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Үндсэн апп */
 function startApp() {
-  $('#helloName').textContent = G.name ? `Сайн уу, ${G.name} 🌷` : 'Сайн уу 🌷';
-  $('#welcome').textContent = G.welcome || '';
+  const meP = qWho() === 'p';
+  $('#helloName').textContent = meP ? `Сайн уу, ${QN.p} 💙` : (G.name ? `Сайн уу, ${G.name} 🌷` : 'Сайн уу 🌷');
+  if (meP && G.welcomeP) $('#welcome').textContent = G.welcomeP;
+  const lo = $('#logoutBtn'); lo.classList.remove('hidden');
+  lo.textContent = `${qWho() === 'p' ? '💙 ' + QN.p : qWho() === 's' ? '🌸 ' + QN.s : '👤'} · Гарах`;
+  lo.onclick = () => {
+    if (!lo.classList.contains('sure')) { lo.classList.add('sure'); lo.textContent = 'Гарах уу? Дахин дар'; setTimeout(() => { lo.classList.remove('sure'); lo.textContent = `${qWho() === 'p' ? '💙 ' + QN.p : '🌸 ' + QN.s} · Гарах`; }, 3000); return; }
+    try { ['unlocked', 'who', 'hugSeen', 'quizSeen'].forEach((k) => localStorage.removeItem('gift_' + k)); } catch (x) {}
+    location.reload();
+  };
+  if (!(meP && G.welcomeP)) $('#welcome').textContent = G.welcome || '';
   const fmt = (d) => { const u = new Date(d.getTime() + 8 * 3600e3); return `${u.getUTCMonth() + 1}-р сарын ${u.getUTCDate()}`; };
   $('#bdayDate').textContent = '🎀 ' + fmt(DATES.birthday);
   $('#nyDate').textContent = '🎀 2027 он';
   if (PREVIEW) { const b = document.createElement('div'); b.className = 'preview-badge'; b.textContent = 'Туршилтын горим — бүгд нээлттэй'; document.body.appendChild(b); }
   tick(); setInterval(tick, 1000);
-  const renderAll = () => { renderEnvelopes(); renderWishes(); renderCoupons(); checkCouponUnlocks(true); if (!quizBusy) renderQuiz(); quizNotify(); };
+  const renderAll = () => { renderEnvelopes(); renderWishes(); renderCoupons(); checkCouponUnlocks(true); if (!quizBusy) renderQuiz(); quizNotify(); renderUsAll(); };
   renderAll();
   if (cloud.on) {
     cloud.pull().then((ok) => { if (ok) renderAll(); });
@@ -679,6 +749,7 @@ function tick() {
 $('#nav').onclick = (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   if (b.dataset.tab === 'cpn') $('#cpnDot').classList.add('hidden');
+  if (b.dataset.tab === 'us') { renderUs(); if (cloud.on) cloud.pull().then((ok) => { if (ok) renderUs(); }); }
   if (b.dataset.tab === 'quiz') { $('#quizDot').classList.add('hidden'); renderQuiz(); if (cloud.on) cloud.pull().then((ok) => { if (ok && !quizBusy) renderQuiz(); }); }
   $$('#nav button').forEach((x) => x.classList.toggle('on', x === b));
   $$('.tab').forEach((t) => t.classList.toggle('hidden', t.id !== 'tab-' + b.dataset.tab));
@@ -886,7 +957,7 @@ function renderQuiz() {
       <p style="margin-bottom:8px">${tab === 'mine' ? `Миний асуултууд ба ${esc(QG[o])} хариултууд` : `${esc(QG[o])} асуултууд ба миний хариултууд`}</p>
       <div class="qh-list">${tab === 'mine' ? list(hm, 'm') : list(ht, 't')}</div></div>`;
   root.innerHTML = `<div class="card qz-card">${b}</div><div class="card qz-card">${a}</div>${hist}
-    <button class="qz-switch" data-act="switch">Би ${esc(QN[w])} биш</button>`;
+`;
   quizSeenNow();
   root.onclick = (e) => {
     const ht2 = e.target.closest('[data-ht]');
@@ -1053,6 +1124,199 @@ function quizDetail(quiz, title, maker, taker, onDelete) {
       m.remove(); onDelete();
     };
   }
+}
+
+/* ===================================================================== ХАМТ: сэтгэл санаа, уулзалт, хуанли, тоглоом, дуу, дурсамж */
+const todayKey = () => { const d = new Date(Date.now() + 8 * 3600e3); return d.toISOString().slice(0, 10); };   // Монголын цагаар
+const dayDiff = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400e3);
+const nameIcon = (x) => (x === 's' ? '🌸' : '💙');
+// Хэн бэ гэдгийг асуух (тестийнхтэй ижил тохиргоо)
+function whoGate(el, again) {
+  const w = qWho(); if (w && QN[w]) return w;
+  el.innerHTML = `<div style="text-align:center"><h3 style="margin:0 0 4px">Чи хэн бэ? 🙂</h3><p class="tk-p">Энэ утсан дээр нэг л удаа асууна.</p>
+    <div class="qz-who"><button data-who="s"><span>🌸</span>${esc(QN.s)}</button><button data-who="p"><span>💙</span>${esc(QN.p)}</button></div></div>`;
+  el.onclick = (e) => { const b = e.target.closest('[data-who]'); if (!b) return; try { localStorage.setItem('gift_who', b.dataset.who); } catch (x) {} again(); renderUsAll(); };
+  return null;
+}
+function renderUsAll() { renderMood(); renderMeet(); renderAdvent(); if (!$('#tab-us').classList.contains('hidden')) renderUs(); checkHugs(); }
+
+/* ---------- 🌤 Миний өнөөдөр */
+const MOODS = (G.moods && G.moods.length ? G.moods : [{ e: '😊', t: 'Баяртай' }, { e: '😴', t: 'Ядарсан' }, { e: '😢', t: 'Гунигтай' }, { e: '🔥', t: 'Эрч хүчтэй' }]);
+function renderMood() {
+  const el = $('#moodCard'); if (!el) return;
+  const w = whoGate(el, renderMood); if (!w) return;
+  const o = qOther(w), me = store.get('mood_' + w, null), ot = store.get('mood_' + o, null), t = todayKey();
+  const when = (m) => { if (!m) return ''; const d = dayDiff(t, m.day); return d === 0 ? 'өнөөдөр' : d === 1 ? 'өчигдөр' : `${d} хоногийн өмнө`; };
+  const mt = (m) => { const f = MOODS.find((x) => x.e === m.e); return f ? f.t : ''; };
+  el.innerHTML = `<div class="mood-h">🌤 Өнөөдөр ямар байна?</div>
+    <div class="mood-grid">${MOODS.map((m) => `<button data-mood="${esc(m.e)}" class="${me && me.day === t && me.e === m.e ? 'sel' : ''}"><span>${esc(m.e)}</span>${esc(m.t)}</button>`).join('')}</div>
+    <div class="mood-row">
+      <div class="mood-p"><div class="who">${nameIcon(w)} Чи</div><div class="big">${me ? esc(me.e) : '—'}</div><div class="sub">${me ? `${esc(mt(me))} · ${when(me)}` : 'сонгоогүй'}</div></div>
+      <div class="mood-p"><div class="who">${nameIcon(o)} ${esc(QN[o])}</div><div class="big">${ot ? esc(ot.e) : '—'}</div><div class="sub">${ot ? `${esc(mt(ot))} · ${when(ot)}` : 'одоохондоо сонгоогүй'}</div></div>
+    </div>
+    <button class="btn block" data-hug>🤗 ${esc(QD[o])} тэврэлт илгээх</button>`;
+  el.onclick = (e) => {
+    const m = e.target.closest('[data-mood]');
+    if (m) { store.set('mood_' + w, { e: m.dataset.mood, day: t, at: new Date().toISOString() }); burst(e.clientX, e.clientY); renderMood(); toast('Хадгаллаа! ' + QD[o] + ' харагдана 💗'); }
+    if (e.target.closest('[data-hug]')) {
+      const h = store.get('hug_' + o, []); h.push(new Date().toISOString()); store.set('hug_' + o, h.slice(-50));
+      hugAnim(); toast(`🤗 Тэврэлт илгээлээ! ${QN[o]} сайт руу ороход харагдана`);
+    }
+  };
+}
+// Надад ирсэн шинэ тэврэлт
+function checkHugs() {
+  const w = qWho(); if (!w || !QN[w]) return;
+  const got = store.get('hug_' + w, []), seen = +(localStorage.getItem('gift_hugSeen') || 0);
+  if (got.length > seen) {
+    try { localStorage.setItem('gift_hugSeen', String(got.length)); } catch (e) {}
+    if (!seen && got.length > 3) return;                          // анх удаа: хуучин тэврэлтүүдийг дахин харуулахгүй
+    hugAnim(); const o = qOther(w), n = got.length - seen;
+    modal(`<div class="tk-ico">🤗</div><h3>${esc(QN[o])} чамайг тэвэрлээ!</h3><p class="tk-p">${n > 1 ? `${n} тэврэлт ирсэн байна 💗` : 'Хол байгаа ч сэтгэл ойрхон 💗'}</p>
+      <button class="btn block" data-close>🤗 Баярлалаа</button>`);
+  }
+}
+function hugAnim() { for (let i = 0; i < 4; i++) setTimeout(() => addConfetti(30, innerWidth / 2, innerHeight * 0.6, 12), i * 180); }
+
+/* ---------- 💞 Уулзах хүртэл */
+function renderMeet() {
+  const el = $('#meetCard'); if (!el) return;
+  const m = store.get('meet', null), t = todayKey();
+  const left = m && m.date ? dayDiff(m.date, t) : null;
+  let body;
+  if (left == null) body = `<p class="tk-p">Дараагийн уулзах өдрөө оруулаарай. Хоёуланд харагдана 💗</p>`;
+  else if (left > 0) body = `<div class="meet-n">${left}</div><div class="meet-l">өдөр үлдлээ</div><p class="tk-p">📅 ${esc(m.date.replace(/-/g, '.'))}${m.note ? ' · ' + esc(m.note) : ''}</p>`;
+  else if (left === 0) body = `<div class="meet-n">🎉</div><div class="meet-l">Өнөөдөр уулзана!</div><p class="tk-p">${m.note ? esc(m.note) : ''}</p>`;
+  else body = `<p class="tk-p">Сүүлд ${esc(m.date.replace(/-/g, '.'))}-нд уулзахаар төлөвлөсөн байсан. Дараагийн уулзалтаа оруулах уу? 🙂</p>`;
+  el.innerHTML = `<div class="mood-h">💞 Дараагийн уулзалт хүртэл</div>${body}
+    <form class="meet-f hidden" id="meetF"><input type="date" id="meetD" min="${t}" value="${m && m.date && left >= 0 ? m.date : ''}" required>
+      <input id="meetN" maxlength="60" placeholder="Хаана / юу хийх вэ? (заавал биш)" value="${m && left >= 0 ? esc(m.note || '') : ''}">
+      <button class="btn block">💾 Хадгалах</button></form>
+    <button class="btn soft block" data-meet>${left == null || left < 0 ? '📅 Огноо оруулах' : '✏️ Өөрчлөх'}</button>`;
+  el.onclick = (e) => { if (e.target.closest('[data-meet]')) { $('#meetF').classList.toggle('hidden'); e.target.closest('[data-meet]').classList.add('hidden'); } };
+  $('#meetF').onsubmit = (e) => {
+    e.preventDefault(); const d = $('#meetD').value; if (!d) return;
+    store.set('meet', { date: d, note: $('#meetN').value.trim().slice(0, 60), by: qWho() || '', at: new Date().toISOString() });
+    burst(innerWidth / 2, innerHeight / 2); renderMeet();
+  };
+}
+
+/* ---------- 🎄 Зул сарын хуанли (12/1–12/24) */
+const ADV = (G.advent || []).filter((a) => a && a.day >= 1 && a.day <= 31);
+const advOpenAt = (day) => new Date(`${DATES.birthday.getUTCFullYear()}-12-${String(day).padStart(2, '0')}T00:00:00+08:00`);
+function renderAdvent() {
+  const el = $('#adventCard'); if (!el || !ADV.length) { if (el) el.classList.add('hidden'); return; }
+  const now = Date.now(), first = advOpenAt(Math.min(...ADV.map((a) => a.day)));
+  const opened = store.get('adv', []);
+  const daysTo = Math.ceil((first - now) / 86400e3);
+  el.innerHTML = `<div class="mood-h">🎄 Төрсөн өдөр хүртэлх хуанли</div>
+    <p class="tk-p">${!PREVIEW && now < first ? `12-р сарын 1-нээс өдөр бүр нэг хайрцаг нээгдэнэ. Дахиад ${daysTo} өдөр 🤫` : 'Өдөр бүр нэг жижиг хайрцаг нээгдэнэ 🎁'}</p>
+    <div class="adv-grid">${ADV.map((a) => {
+      const can = PREVIEW || now >= advOpenAt(a.day), isOpen = opened.includes(a.day);
+      const today = !PREVIEW && can && now < advOpenAt(a.day).getTime() + 86400e3;
+      return `<button data-adv="${a.day}" class="${can ? 'can' : 'lock'} ${isOpen ? 'opened' : ''} ${today && !isOpen ? 'pulse' : ''}">
+        <b>${a.day}</b><span>${isOpen ? esc(a.icon || '🎁') : can ? '🎁' : '🔒'}</span></button>`; }).join('')}</div>`;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-adv]'); if (!b) return;
+    const a = ADV.find((x) => x.day === +b.dataset.adv);
+    if (!(PREVIEW || Date.now() >= advOpenAt(a.day))) return toast(`🔒 12-р сарын ${a.day}-нд нээгдэнэ`);
+    if (!opened.includes(a.day) && qWho() !== 'p') { opened.push(a.day); store.set('adv', opened); }   // Пүрэвдорж нээвэл Сарнайн тэмдэг өөрчлөгдөхгүй
+    burst(e.clientX, e.clientY); renderAdvent();
+    openLetter(`${a.icon || '🎁'} 12/${a.day} · ${a.title || ''}`, a.text || '');
+  };
+}
+
+/* ---------- 💞 Хамт таб: тоглоом / дуу / дурсамж */
+let usPoll = null;
+function renderUs() {
+  const root = $('#usRoot'); if (!root) return;
+  const w = whoGate(root, renderUs); clearInterval(usPoll);
+  if (!w) return;
+  const sec = store.get('usTab', 'game');
+  root.innerHTML = `<div class="seg" id="usSeg"><button data-us="game" class="${sec === 'game' ? 'on' : ''}">🎮 Тоглоом</button><button data-us="songs" class="${sec === 'songs' ? 'on' : ''}">🎵 Дуунууд</button><button data-us="mem" class="${sec === 'mem' ? 'on' : ''}">📖 Дурсамж</button></div><div id="usBody"></div>`;
+  $('#usSeg').onclick = (e) => { const b = e.target.closest('[data-us]'); if (!b) return; try { localStorage.setItem('gift_usTab', JSON.stringify(b.dataset.us)); } catch (x) {} renderUs(); };
+  root.onclick = null;
+  if (sec === 'game') renderGame(w); else if (sec === 'songs') renderList(w, 'songs'); else renderList(w, 'mem');
+}
+
+/* 🎮 Икс-Тойрог: 🌸 эсвэл 💙, ээлж бүр cloud-д */
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const tttWin = (b) => { for (const l of LINES) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return { p: b[l[0]], l }; return b.every(Boolean) ? { p: 'draw', l: [] } : null; };
+function renderGame(w) {
+  const body = $('#usBody'), o = qOther(w);
+  let g = store.get('ttt', null);
+  if (!g || !Array.isArray(g.b)) g = { b: Array(9).fill(''), turn: 's', score: { s: 0, p: 0, d: 0 } };
+  const win = tttWin(g.b), my = g.turn === w && !win;
+  const status = win ? (win.p === 'draw' ? '🤝 Тэнцлээ!' : win.p === w ? '🎉 Чи яллаа!' : `${nameIcon(o)} ${esc(QN[o])} яллаа!`)
+    : my ? `Таны ээлж ${nameIcon(w)}` : `${esc(QG[o])} ээлж ${nameIcon(o)} · хүлээж байна…`;
+  body.innerHTML = `<div class="card ttt-card"><div class="ttt-score"><span>${nameIcon('s')} ${esc(QN.s)} <b>${g.score.s}</b></span><span>🤝 ${g.score.d}</span><span><b>${g.score.p}</b> ${esc(QN.p)} ${nameIcon('p')}</span></div>
+    <div class="ttt-status ${my ? 'my' : ''}">${status}</div>
+    <div class="ttt">${g.b.map((v, i) => `<button data-c="${i}" class="${win && win.l.includes(i) ? 'win' : ''}" ${v || !my ? 'disabled' : ''}>${v ? nameIcon(v) : ''}</button>`).join('')}</div>
+    ${win ? '<button class="btn block" data-new>🔄 Дахин тоглох</button>' : `<p class="tk-p" style="text-align:center;margin-top:10px">Нүүдэл бүр автоматаар хадгалагдаж, ${esc(QD[o])} харагдана.</p>`}</div>`;
+  body.onclick = (e) => {
+    const c = e.target.closest('[data-c]');
+    if (c && my && !g.b[+c.dataset.c]) {
+      g.b[+c.dataset.c] = w; const r = tttWin(g.b);
+      if (r) { if (r.p === 'draw') g.score.d++; else g.score[r.p]++; if (r.p === w) addConfetti(120); }
+      else g.turn = o;
+      g.at = new Date().toISOString(); store.set('ttt', g); renderGame(w);
+    }
+    if (e.target.closest('[data-new]')) {
+      const loser = win && win.p !== 'draw' ? qOther(win.p) : (g.turn === 's' ? 'p' : 's');
+      store.set('ttt', { b: Array(9).fill(''), turn: loser, score: g.score, at: new Date().toISOString() }); renderGame(w);
+    }
+  };
+  // Нөгөө хүний нүүдлийг 4 секунд тутамд шалгана
+  clearInterval(usPoll);
+  if (cloud.on) usPoll = setInterval(() => {
+    if (document.hidden || $('#tab-us').classList.contains('hidden') || store.get('usTab', 'game') !== 'game') return;
+    const before = JSON.stringify(store.get('ttt', null));
+    cloud.pull().then((ok) => { if (ok && JSON.stringify(store.get('ttt', null)) !== before) renderGame(w); });
+  }, 4000);
+}
+
+/* 🎵 Дуунууд ба 📖 Дурсамж: хүн бүр өөрийн жагсаалтад бичнэ (songs_s, mem_p ...), хамтад нь харуулна */
+const safeUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(u || '') ? u : '');
+function renderList(w, kind) {
+  const body = $('#usBody'), o = qOther(w);
+  const all = ['s', 'p'].flatMap((x) => (store.get(kind + '_' + x, []) || []).map((it, i) => Object.assign({ who: x, i }, it)));
+  const isSong = kind === 'songs';
+  all.sort((a, b) => (isSong ? (b.at || '').localeCompare(a.at || '') : (b.date || '').localeCompare(a.date || '') || (b.at || '').localeCompare(a.at || '')));
+  const form = isSong
+    ? `<input name="t" maxlength="80" placeholder="Дууны нэр *" required><input name="a" maxlength="60" placeholder="Дуучин">
+       <input name="u" maxlength="300" placeholder="Холбоос (YouTube, Spotify…)" inputmode="url"><input name="n" maxlength="140" placeholder="Яагаад санал болгож байна вэ? 💭">`
+    : `<input name="d" type="date" required value="${todayKey()}"><input name="t" maxlength="80" placeholder="Гарчиг * (жишээ: Анх удаа видео дуудлага хийсэн)" required>
+       <div class="mem-emo">${['💗', '😂', '🎉', '☕', '📞', '🎬', '🌙', '✈️'].map((x, i) => `<label><input type="radio" name="e" value="${x}" ${i ? '' : 'checked'}><span>${x}</span></label>`).join('')}</div>
+       <textarea name="n" maxlength="400" rows="3" placeholder="Юу болсон бэ? 🖊"></textarea>`;
+  let lastMonth = '';
+  const items = all.map((it) => {
+    let head = '';
+    if (!isSong) { const mth = (it.date || '').slice(0, 7); if (mth !== lastMonth) { lastMonth = mth; head = `<div class="mem-month">${esc(mth.replace('-', ' оны '))}-р сар</div>`; } }
+    const url = safeUrl(it.u);
+    return head + `<div class="li ${isSong ? 'song' : 'mem'}"><div class="li-ico">${isSong ? '🎵' : esc(it.e || '💗')}</div><div class="li-b">
+      <b>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(it.t)} ↗</a>` : esc(it.t)}</b>
+      ${isSong && it.a ? `<div class="li-s">${esc(it.a)}</div>` : ''}${!isSong ? `<div class="li-s">📅 ${esc((it.date || '').replace(/-/g, '.'))}</div>` : ''}
+      ${it.n ? `<p>${esc(it.n)}</p>` : ''}<div class="li-w">${nameIcon(it.who)} ${esc(QN[it.who])}${isSong ? ' санал болгосон' : ''}</div></div>
+      ${it.who === w ? `<button class="del" data-rm="${it.i}" aria-label="Устгах">×</button>` : ''}</div>`;
+  }).join('');
+  body.innerHTML = `<div class="card"><div class="mood-h">${isSong ? '🎵 Бие биедээ санал болгох дуунууд' : '📖 Хамтын дурсамж'}</div>
+    <p class="tk-p">${isSong ? `Сонсоод таалагдсан дуугаа ${esc(QD[o])} санал болго 🎧` : 'Хамт хийсэн зүйлсээ огноотой нь тэмдэглээд үлдээгээрэй. Цаг хугацаа өнгөрөх тусам гоё түүх болно ✨'}</p>
+    <form class="li-form" id="liF">${form}<button class="btn block">＋ Нэмэх</button></form></div>
+    <div class="li-list">${items || `<p class="empty">${isSong ? 'Эхний дуугаа нэмээрэй 🎶' : 'Эхний дурсамжаа бичээрэй 🖊'}</p>`}</div>`;
+  $('#liF').onsubmit = (e) => {
+    e.preventDefault(); const f = new FormData(e.target), v = (k) => String(f.get(k) || '').trim();
+    if (!v('t')) return;
+    if (isSong && v('u') && !safeUrl(v('u'))) return toast('Холбоос https:// -ээр эхлэх ёстой 🙂');
+    const it = isSong ? { t: v('t'), a: v('a'), u: v('u'), n: v('n'), at: new Date().toISOString() }
+      : { d: undefined, date: v('d'), t: v('t'), e: v('e') || '💗', n: v('n'), at: new Date().toISOString() };
+    const list = store.get(kind + '_' + w, []) || []; list.push(it); store.set(kind + '_' + w, list);
+    burst(innerWidth / 2, innerHeight / 3); toast('Нэмэгдлээ! 💗'); renderList(w, kind);
+  };
+  body.onclick = (e) => {
+    const r = e.target.closest('[data-rm]'); if (!r) return;
+    if (!r.classList.contains('sure')) { r.classList.add('sure'); r.textContent = 'Устгах?'; return; }
+    const list = store.get(kind + '_' + w, []) || []; list.splice(+r.dataset.rm, 1); store.set(kind + '_' + w, list); renderList(w, kind);
+  };
 }
 
 /* QR / кодлох туслахууд */
