@@ -200,7 +200,15 @@ nav.bottom button{position:relative}
 .qz-list div{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:14px}
 .qz-list div b{display:block;margin-bottom:2px}
 .qz-list .y{color:#1d6b47}.qz-list .n2{color:#a3283a}
-.qz-sticky{position:sticky;bottom:92px;z-index:3;padding-top:6px}
+.qz-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.qz-cats button{border:2px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px;color:var(--muted)}
+.qz-cats button.on{border-color:var(--deep);background:var(--bg2);color:var(--rose)}
+.qz-tag{display:inline-block;font-size:11px;font-weight:800;color:var(--rose);background:var(--bg2);border-radius:99px;padding:2px 9px;margin-bottom:8px}
+.qz-play .qz-opts.two{grid-template-columns:1fr 1fr}
+.qz-play .qz-opts.two button{padding:22px 8px;font-size:17px}
+.qz-timer{height:8px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:-6px 0 6px}
+.qz-timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb36b,#e8578a);border-radius:99px;transition:width .1s linear}
+.qz-sticky{padding-top:6px}
 .coupon-note{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 8px}
 
 /* Доод цэс */
@@ -792,9 +800,17 @@ var quizBusy = false;          // тест зохиож / хариулж бай�
 const QZ = G.quiz || {};
 const QN = Object.assign({ s: 'Сарнай', p: 'Пүрэвдорж' }, QZ.names || {});
 const QG = Object.assign({ s: QN.s + 'ийн', p: QN.p + 'ийн' }, QZ.gen || {});
+const QD = Object.assign({ s: QN.s + 'д', p: QN.p + 'ид' }, QZ.dat || {});
 const QA = Object.assign({ s: QN.s + 'г', p: QN.p + 'ийг' }, QZ.acc || {});
 const QCOUNT = Math.max(3, Math.min(20, QZ.count || 10));
-const QBANK = (QZ.bank || []).filter((b) => b && b.q && Array.isArray(b.o) && b.o.length >= 2);
+// Ангиллууд: bank (4 сонголт) + categories (Тийм/Үгүй, Энэ үү тэр үү, Блиц ...)
+const QCATS = [{ id: 'me', name: QZ.bankName || '🌸 Миний тухай', type: 'choice', items: QZ.bank || [] }].concat(QZ.categories || [])
+  .filter((c) => c && Array.isArray(c.items) && c.items.length);
+const QALL = [];   // бүх асуулт нэг жагсаалтад: { c: ангиллын индекс, q, o, t }
+QCATS.forEach((c, ci) => c.items.forEach((it) => {
+  const o = c.type === 'yesno' ? (it.o || ['Тийм 👍', 'Үгүй 👎']) : it.o;
+  if (it && it.q && Array.isArray(o) && o.length >= 2) QALL.push({ c: ci, q: it.q, o, t: it.timer || c.timer || 0 });
+}));
 const qWho = () => { try { return localStorage.getItem('gift_who'); } catch (e) { return null; } };
 const qOther = (w) => (w === 's' ? 'p' : 's');
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -837,7 +853,7 @@ function renderQuiz() {
       <div class="qz-row"><button class="btn" data-act="create">✏️ Тест зохиох</button></div>`;
   else if (!mine.res) a = `<span class="qz-badge">✏️ Миний тест</span><h3>Бэлэн боллоо! ⏳</h3>
       <p>${esc(QN[o])} хариулахыг хүлээж байна. Хариулсан даруйд оноо нь энд гарна.</p>
-      <div class="qz-row"><button class="btn soft" data-act="create">✏️ Дахин зохиох</button></div>`;
+      <div class="qz-row"><button class="btn" data-act="demo">👀 ${esc(QD[o])} хэрхэн харагдахыг үзэх</button><button class="btn soft" data-act="create">✏️ Дахин зохиох</button></div>`;
   else a = `<span class="qz-badge">✏️ Миний тест</span><h3>${esc(QN[o])} хариуллаа! 🎉</h3>
       <div class="qz-score">${mine.res.score}/${mine.qs.length}</div><p>${esc(qVerdict(mine.res.score, mine.qs.length))}</p>
       <div class="qz-row"><button class="btn soft" data-act="detail-mine">📋 Хариултуудыг харах</button><button class="btn" data-act="create">✏️ Шинэ тест</button></div>`;
@@ -857,6 +873,7 @@ function renderQuiz() {
     const act = t.dataset.act;
     if (act === 'create') quizCreate(w, mine);
     if (act === 'play') quizPlay(o, theirs);
+    if (act === 'demo') quizPlay(w, mine, true);
     if (act === 'detail-mine') quizDetail(mine, `${QG[o]} хариултууд`);
     if (act === 'detail-theirs') quizDetail(theirs, 'Миний хариултууд');
     if (act === 'switch') { try { localStorage.removeItem('gift_who'); } catch (x) {} renderQuiz(); }
@@ -867,65 +884,111 @@ function renderQuiz() {
 function quizCreate(w, prev) {
   quizBusy = true;
   const root = $('#quizRoot');
-  let picks = shuffle(QBANK.map((_, i) => i)).slice(0, Math.min(QCOUNT, QBANK.length)).map((i) => ({ i, a: -1 }));
+  let on = new Set(store.get('quizCats', QCATS.map((_, i) => i)).filter((i) => i < QCATS.length));
+  if (!on.size) on = new Set(QCATS.map((_, i) => i));
+  const pool = () => QALL.map((_, i) => i).filter((i) => on.has(QALL[i].c));
+  // Сонгосон ангиллуудаас тэнцүү холих
+  const deal = () => {
+    const byCat = [...on].map((c) => shuffle(QALL.map((_, i) => i).filter((i) => QALL[i].c === c)));
+    const out = []; let r = 0;
+    while (out.length < QCOUNT && byCat.some((l) => l.length > r)) { shuffle(byCat).forEach((l) => { if (out.length < QCOUNT && l[r] != null) out.push(l[r]); }); r++; }
+    return shuffle(out).map((i) => ({ i, a: -1 }));
+  };
+  let picks = deal();
   const used = () => new Set(picks.map((p) => p.i));
   const draw = () => {
-    const ready = picks.every((p) => p.a >= 0);
-    root.innerHTML = `<div class="card qz-card"><span class="qz-badge">✏️ Тест зохиох</span><h3>Өөрийнхөө зөв хариултыг сонго</h3>
-        <p>Таалагдахгүй асуултыг 🔄 дарж сольж болно.</p></div>` +
-      picks.map((p, k) => { const B = QBANK[p.i]; return `<div class="qz-q"><div class="t"><b>${k + 1}</b><span>${esc(B.q)}</span><button class="swap" data-swap="${k}" title="Өөр асуулт">🔄</button></div>
+    const ready = picks.length && picks.every((p) => p.a >= 0);
+    root.innerHTML = `<div class="card qz-card"><span class="qz-badge">✏️ Тест зохиох</span><h3>Ангиллаа сонгоод өөрийн хариултыг тэмдэглэ</h3>
+        <p>Таалагдахгүй асуултыг 🔄 дарж солино. ⚡ Блиц асуултад хариулах хүнд хугацаа тоологдоно.</p>
+        <div class="qz-cats">${QCATS.map((c, ci) => `<button class="${on.has(ci) ? 'on' : ''}" data-cat="${ci}">${esc(c.name)}</button>`).join('')}</div>
+        <button class="btn soft block" data-deal style="margin-top:10px">🎲 Шинээр сугалах</button></div>` +
+      picks.map((p, k) => { const B = QALL[p.i]; return `<div class="qz-q"><div class="qz-tag">${esc(QCATS[B.c].name)}${B.t ? ` · ⏱ ${B.t}с` : ''}</div>
+        <div class="t"><b>${k + 1}</b><span>${esc(B.q)}</span><button class="swap" data-swap="${k}" title="Өөр асуулт">🔄</button></div>
         <div class="qz-opts">${B.o.map((op, j) => `<button class="${p.a === j ? 'sel' : ''}" data-k="${k}" data-j="${j}">${esc(op)}</button>`).join('')}</div></div>`; }).join('') +
       `<div class="qz-sticky"><button class="btn block" data-save ${ready ? '' : 'disabled style="opacity:.55"'}>${ready ? '💾 Хадгалаад илгээх' : `Бүх асуултад хариулна уу (${picks.filter((p) => p.a >= 0).length}/${picks.length})`}</button>
       <button class="btn soft block" data-cancel>Болих</button></div>`;
   };
   draw(); $('#tab-quiz').scrollIntoView({ behavior: 'smooth' });
+  const keep = (fn) => { const y = scrollY; fn(); draw(); scrollTo(0, y); };
   root.onclick = (e) => {
-    const opt = e.target.closest('[data-j]'), sw = e.target.closest('[data-swap]');
-    if (opt) { picks[+opt.dataset.k].a = +opt.dataset.j; const y = scrollY; draw(); scrollTo(0, y); }
+    const opt = e.target.closest('[data-j]'), sw = e.target.closest('[data-swap]'), cat = e.target.closest('[data-cat]');
+    if (opt) keep(() => { picks[+opt.dataset.k].a = +opt.dataset.j; });
+    if (cat) {
+      const ci = +cat.dataset.cat;
+      if (on.has(ci) && on.size === 1) return toast('Дор хаяж нэг ангилал сонгоно уу 🙂');
+      on.has(ci) ? on.delete(ci) : on.add(ci);
+      try { localStorage.setItem('gift_quizCats', JSON.stringify([...on])); } catch (x) {}
+      // Хариулт өгсөн асуултуудыг үлдээж, хасагдсан ангиллынхыг шинээр солино
+      keep(() => {
+        picks = picks.filter((p) => on.has(QALL[p.i].c));
+        const free = shuffle(pool().filter((i) => !used().has(i)));
+        while (picks.length < QCOUNT && free.length) picks.push({ i: free.pop(), a: -1 });
+      });
+    }
+    if (e.target.closest('[data-deal]')) keep(() => { picks = deal(); });
     if (sw) {
-      const free = QBANK.map((_, i) => i).filter((i) => !used().has(i));
+      const free = pool().filter((i) => !used().has(i));
       if (!free.length) return toast('Өөр асуулт үлдсэнгүй 🙂');
-      picks[+sw.dataset.swap] = { i: free[Math.floor(Math.random() * free.length)], a: -1 }; const y = scrollY; draw(); scrollTo(0, y);
+      keep(() => { picks[+sw.dataset.swap] = { i: free[Math.floor(Math.random() * free.length)], a: -1 }; });
     }
     if (e.target.closest('[data-cancel]')) renderQuiz();
-    if (e.target.closest('[data-save]') && picks.every((p) => p.a >= 0)) {
-      const qs = picks.map((p) => ({ q: QBANK[p.i].q, o: QBANK[p.i].o, a: p.a }));
+    if (e.target.closest('[data-save]') && picks.length && picks.every((p) => p.a >= 0)) {
+      const qs = picks.map((p) => { const B = QALL[p.i]; return { q: B.q, o: B.o, a: p.a, c: QCATS[B.c].name, t: B.t || 0 }; });
       store.set('quiz_' + w, { qs, at: new Date().toISOString() });
-      burst(innerWidth / 2, innerHeight / 2); toast(`Тест бэлэн! ${QN[qOther(w)]}-д мэдэгдээрэй 💌`);
+      burst(innerWidth / 2, innerHeight / 2); toast(`Тест бэлэн! ${QD[qOther(w)]} хэлээрэй 💌`);
       renderQuiz(); scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 }
 
 // Хариулах: нэг нэгээр нь, зөв/буруу шууд харагдана
-function quizPlay(o, quiz) {
+function quizPlay(o, quiz, demo) {
   quizBusy = true;
   const root = $('#quizRoot'); let k = 0, score = 0; const ans = [];
   const step = () => {
     if (k >= quiz.qs.length) return finish();
     const Q = quiz.qs[k];
-    root.innerHTML = `<div class="qz-play"><div class="n">${k + 1} / ${quiz.qs.length} · оноо ${score}</div>
+    root.innerHTML = `${demo ? '<div class="qz-badge" style="display:block;text-align:center">👀 Туршилт — хариулт хадгалагдахгүй</div>' : ''}<div class="qz-play"><div class="n">${k + 1} / ${quiz.qs.length} · оноо ${score}</div>
       <div class="progress" style="margin-top:8px"><i style="width:${k / quiz.qs.length * 100}%"></i></div>
-      <div class="n" style="margin-top:14px">${o === 's' ? '🌸' : '💙'} ${esc(QN[o])} юу гэж хариулсан бол?</div>
+      ${Q.c ? `<div class="qz-tag" style="margin-top:14px">${esc(Q.c)}</div>` : ''}
+      <div class="n" style="margin-top:8px">${o === 's' ? '🌸' : '💙'} ${esc(QN[o])} юу гэж хариулсан бол?</div>
       <div class="qq">${esc(Q.q)}</div>
-      <div class="qz-opts">${Q.o.map((op, j) => `<button data-j="${j}">${esc(op)}</button>`).join('')}</div></div>`;
-    root.onclick = (e) => {
-      const b = e.target.closest('[data-j]'); if (!b || b.disabled) return;
-      const j = +b.dataset.j; ans.push(j);
+      ${Q.t ? `<div class="qz-timer"><i id="qzT"></i></div><div class="n" id="qzTn">⏱ ${Q.t}</div>` : ''}
+      <div class="qz-opts ${Q.o.length === 2 ? 'two' : ''}">${Q.o.map((op, j) => `<button data-j="${j}">${esc(op)}</button>`).join('')}</div></div>`;
+    let answered = false, tInt = null;
+    const pick = (j, ev) => {
+      if (answered) return; answered = true; clearInterval(tInt); ans.push(j);
       $$('#quizRoot .qz-opts button').forEach((x) => { x.disabled = true; if (+x.dataset.j === Q.a) x.classList.add('ok'); });
-      if (j === Q.a) { score++; burst(e.clientX, e.clientY); } else b.classList.add('bad');
-      k++; setTimeout(step, 1100);
+      if (j === Q.a) { score++; burst(ev ? ev.clientX : innerWidth / 2, ev ? ev.clientY : innerHeight / 2); }
+      else if (j >= 0) $(`#quizRoot .qz-opts [data-j="${j}"]`).classList.add('bad');
+      else toast('⏱ Хугацаа дууслаа!');
+      k++; setTimeout(step, 1200);
     };
+    if (Q.t) {   // ⚡ Блиц: хугацаа дуусвал буруу гэж тооцно
+      const end = Date.now() + Q.t * 1000;
+      tInt = setInterval(() => {
+        const left = Math.max(0, end - Date.now());
+        const bar = $('#qzT'), n = $('#qzTn'); if (bar) bar.style.width = (left / (Q.t * 1000) * 100) + '%'; if (n) n.textContent = '⏱ ' + Math.ceil(left / 1000);
+        if (!left) pick(-1);
+      }, 100);
+    }
+    root.onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b || b.disabled) return; pick(+b.dataset.j, e); };
   };
   const finish = () => {
-    const fresh = store.get('quiz_' + o, quiz);
-    fresh.res = { ans, score, at: new Date().toISOString() };
-    store.set('quiz_' + o, fresh);
+    if (!demo) {
+      const fresh = store.get('quiz_' + o, quiz);
+      fresh.res = { ans, score, at: new Date().toISOString() };
+      store.set('quiz_' + o, fresh);
+    }
     if (score / quiz.qs.length >= 0.7) addConfetti(160);
     root.innerHTML = `<div class="qz-play"><div class="qz-badge">🎉 Дууслаа!</div><div class="qz-score">${score}/${quiz.qs.length}</div>
       <p style="font-weight:800;font-size:17px;margin:6px 0 16px">${esc(qVerdict(score, quiz.qs.length))}</p>
+      ${demo ? '<p class="tk-p">👀 Энэ бол туршилт байсан. Юу ч хадгалагдаагүй тул тест хэвээрээ хүлээж байна.</p><button class="btn soft block" data-demodetail>📋 Хариултууд хэрхэн харагдахыг үзэх</button>' : ''}
       <button class="btn block" data-back>Буцах</button></div>`;
-    root.onclick = (e) => { if (e.target.closest('[data-back]')) renderQuiz(); };
+    root.onclick = (e) => {
+      if (e.target.closest('[data-back]')) renderQuiz();
+      if (e.target.closest('[data-demodetail]')) quizDetail(Object.assign({}, quiz, { res: { ans, score } }), '👀 Туршилт: хариултууд');
+    };
   };
   step(); $('#tab-quiz').scrollIntoView({ behavior: 'smooth' });
 }
@@ -933,7 +996,7 @@ function quizPlay(o, quiz) {
 function quizDetail(quiz, title) {
   if (!quiz || !quiz.res) return;
   const rows = quiz.qs.map((Q, k) => { const g = quiz.res.ans[k], ok = g === Q.a;
-    return `<div><b>${k + 1}. ${esc(Q.q)}</b><span class="${ok ? 'y' : 'n2'}">${ok ? '✅' : '❌'} ${esc(Q.o[g] ?? '—')}</span>${ok ? '' : ` · зөв нь: ${esc(Q.o[Q.a])}`}</div>`; }).join('');
+    return `<div><b>${k + 1}. ${esc(Q.q)}</b><span class="${ok ? 'y' : 'n2'}">${ok ? '✅' : '❌'} ${g === -1 ? '⏱ Хугацаа дууссан' : esc(Q.o[g] ?? '—')}</span>${ok ? '' : ` · зөв нь: ${esc(Q.o[Q.a])}`}</div>`; }).join('');
   modal(`<div class="tk-badge">📋 ${esc(title)}</div><div class="qz-score">${quiz.res.score}/${quiz.qs.length}</div><div class="qz-list">${rows}</div>
     <button class="btn block" data-close>Хаах</button>`);
 }
