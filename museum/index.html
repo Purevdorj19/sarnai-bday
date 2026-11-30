@@ -239,6 +239,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div class="modal hidden" id="edM"><div class="box">
   <button class="x" id="edClose">✕</button><h3>✏️ Тайлбар засах</h3>
   <img id="edImg" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#1b1218;margin-bottom:8px">
+  <label class="file" style="padding:10px;margin-bottom:10px">🔄 Зургийг солих<input type="file" id="edFile" accept="image/*"></label>
   <label class="muted">Огноо</label><input type="date" id="edDate">
   <label class="muted">Гарчиг</label><input id="edCap" maxlength="40" placeholder="Жишээ: Анхны аялал">
   <label class="muted">Түүх / тайлбар</label><textarea id="edStory" maxlength="600" rows="4" placeholder="Тэр өдрийн тухай…"></textarea>
@@ -437,6 +438,7 @@ async function loadUploads() {
   const get = async (id) => { const r = await fetch(base + encodeURIComponent(c.docId + id), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return JSON.parse(j.fields.data.stringValue); };
   const idx = await get('_mu_idx'); IDX = Object.assign({ photos: [], cfg: {} }, idx || {}); const list = IDX.photos;
   for (let i = allPhotos.length - 1; i >= 0; i--) { const o = IDX.cfg[allPhotos[i].key]; if (!o) continue; if (o.hidden) allPhotos.splice(i, 1); else ['date', 'caption', 'story'].forEach((f) => { if (o[f] !== undefined) allPhotos[i][f] = o[f]; }); }
+  await Promise.all(allPhotos.filter((ph) => IDX.cfg[ph.key] && IDX.cfg[ph.key].img).map(async (ph) => { const d = await get('_mu_' + IDX.cfg[ph.key].img).catch(() => null); if (d && d.src) ph.src = d.src; }));
   const got = await Promise.all(list.map((p) => get('_mu_' + p.id).catch(() => null)));
   list.forEach((p, i) => { if (got[i] && got[i].src) allPhotos.push(Object.assign({}, p, { key: p.id, src: got[i].src, up: true })); });
 }
@@ -1117,11 +1119,11 @@ async function fsDel(id) { if (!FSB) return; try { await fetch(FSB + encodeURICo
 
 /* ---------- 🖼 Зураг удирдах (нэмэх, тайлбар засах, устгах) — зөвхөн Пүрэвдорж */
 const canManage = () => myKey === 'me';
-let mgrDirty = false, edRow = null;
+let mgrDirty = false, edRow = null, edFile = null;
 function mgrRows() {
   const rows = [];
   (M.photos || []).slice(0, 10).forEach((p, i) => { const k = 'c' + i, o = IDX.cfg[k] || {};
-    rows.push({ key: k, cfg: true, src: p.src, date: o.date !== undefined ? o.date : p.date, caption: o.caption !== undefined ? o.caption : p.caption, story: o.story !== undefined ? o.story : (p.story || ''), hidden: !!o.hidden }); });
+    rows.push({ key: k, cfg: true, src: (allPhotos.find((a) => a.key === k) || {}).src || p.src, img: o.img, date: o.date !== undefined ? o.date : p.date, caption: o.caption !== undefined ? o.caption : p.caption, story: o.story !== undefined ? o.story : (p.story || ''), hidden: !!o.hidden }); });
   IDX.photos.forEach((p) => { const ap = allPhotos.find((a) => a.key === p.id); rows.push({ key: p.id, cfg: false, src: ap ? ap.src : '', date: p.date || '', caption: p.caption || '', story: p.story || '' }); });
   return rows;
 }
@@ -1138,13 +1140,19 @@ function renderMgr() {
 }
 function openMgr() { if (!FSB) { toast('☁️ config.js дээр cloud тохиргоо хэрэгтэй'); return; } if (!canManage()) { $('#upM').classList.remove('hidden'); return; } renderMgr(); $('#mgM').classList.remove('hidden'); idxGet().then((i) => { IDX = i; renderMgr(); }).catch(() => {}); }
 function openEdit(r) {
-  edRow = r; $('#edImg').src = r.src; $('#edDate').value = (r.date || '').replace(/\./g, '-').slice(0, 10); $('#edCap').value = r.caption || ''; $('#edStory').value = r.story || '';
+  edRow = r; edFile = null; $('#edFile').value = ''; $('#edImg').src = r.src; $('#edDate').value = (r.date || '').replace(/\./g, '-').slice(0, 10); $('#edCap').value = r.caption || ''; $('#edStory').value = r.story || '';
   $('#edM').classList.remove('hidden');
 }
 async function saveEdit() {
   const r = edRow; if (!r) return; const btn = $('#edSave'); btn.disabled = true; btn.textContent = '⏳ Хадгалж байна…';
   const v = { date: $('#edDate').value ? $('#edDate').value.replace(/-/g, '.') : '', caption: $('#edCap').value.trim().slice(0, 40), story: $('#edStory').value.trim().slice(0, 600) };
   try { const idx = await idxGet();
+    if (edFile) {                                   // шинэ зураг: шахаж хадгална
+      btn.textContent = '⏳ Зураг хадгалж байна…'; const src = await compress(edFile);
+      if (r.cfg) { const id = (idx.cfg[r.key] && idx.cfg[r.key].img) || ('p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)); await fsSet('_mu_' + id, { src }); v.img = id; }
+      else await fsSet('_mu_' + r.key, { src });
+      const ap0 = allPhotos.find((a) => a.key === r.key); if (ap0) ap0.src = src; r.src = src; edFile = null;
+    }
     if (r.cfg) idx.cfg[r.key] = Object.assign(idx.cfg[r.key] || {}, v); else { const e = idx.photos.find((p) => p.id === r.key); if (e) Object.assign(e, v); }
     await fsSet('_mu_idx', idx); IDX = idx; mgrDirty = true;
     const ap = allPhotos.find((a) => a.key === r.key); if (ap) Object.assign(ap, v);
@@ -1201,7 +1209,8 @@ function setupUI() {
   $('#snapBtn').onclick = startSnap;
   $('#upBtn').onclick = openMgr; $('#upBtn').title = canManage() ? 'Зургууд (нэмэх, засах, устгах)' : 'Зураг нэмэх';
   $('#mgClose').onclick = closeModals; $('#mgAdd').onclick = () => { $('#upM').classList.remove('hidden'); };
-  $('#edClose').onclick = () => $('#edM').classList.add('hidden'); $('#edSave').onclick = saveEdit; $('#edDel').onclick = () => edRow && delRow(edRow);
+  $('#edClose').onclick = () => $('#edM').classList.add('hidden');
+  $('#edFile').onchange = () => { const f = $('#edFile').files[0]; if (!f) return; edFile = f; $('#edImg').src = URL.createObjectURL(f); toast('🔄 Шинэ зураг сонгогдлоо — "Хадгалах" дарна уу'); }; $('#edSave').onclick = saveEdit; $('#edDel').onclick = () => edRow && delRow(edRow);
   $('#lbEdit').onclick = () => { const p = allPhotos[lbIdx], r = mgrRows().find((x) => x.key === p.key); if (r) { $('#lbM').classList.add('hidden'); openEdit(r); } };
   $('#upGo').onclick = uploadPhoto;
   $('#upFile').onchange = () => { const f = $('#upFile').files[0]; if (f) { $('#upPrev').src = URL.createObjectURL(f); $('#upPrev').classList.remove('hidden'); } };
