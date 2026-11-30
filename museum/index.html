@@ -150,6 +150,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .box.letter{background:linear-gradient(#fff7f0,#ffe9f0)}.box.letter .txt{white-space:pre-wrap;font-family:'Caveat',cursive;font-size:26px;line-height:1.35;color:#5a2b40;margin:0}
 .lvl{height:12px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:10px 0}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34d,#e8578a);transition:width .1s}
 .iam .seg button{font-size:13px}
+#upM,#edM{z-index:55}#cfM{z-index:58}
 .box.mg{width:min(96vw,560px)}
 #mgList{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .mg-i{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:16px;padding:8px}
@@ -242,6 +243,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   <label class="muted">Гарчиг</label><input id="edCap" maxlength="40" placeholder="Жишээ: Анхны аялал">
   <label class="muted">Түүх / тайлбар</label><textarea id="edStory" maxlength="600" rows="4" placeholder="Тэр өдрийн тухай…"></textarea>
   <div class="row"><button class="btn" id="edSave" style="flex:1">💾 Хадгалах</button><button class="btn2 del" id="edDel">🗑 Устгах</button></div>
+</div></div>
+<div class="modal hidden" id="cfM"><div class="box" style="text-align:center">
+  <h3 id="cfTxt" style="margin:6px 0 14px"></h3>
+  <div class="row"><button class="btn2" id="cfNo" style="flex:1">Болих</button><button class="btn del" id="cfYes" style="flex:1;background:#e0453a">🗑 Устгах</button></div>
 </div></div>
 <!-- Polaroid -->
 <div class="modal hidden" id="polM"><div class="box pol">
@@ -950,7 +955,7 @@ function heartRain(n = 26) { const box = $('#hearts'); for (let i = 0; i < n; i+
 const CL = M.cloud || {};
 const FSB = CL.projectId && CL.docId ? `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(CL.projectId)}/databases/(default)/documents/gifts/` : '';
 async function fsGet(id) { if (!FSB) return null; const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6000); const r = await fetch(FSB + encodeURIComponent(CL.docId + id), { cache: 'no-store', signal: ac.signal }).finally(() => clearTimeout(to)); if (r.status === 404) return null; if (!r.ok) throw new Error('fs ' + r.status); const j = await r.json(); return j.fields && j.fields.data ? JSON.parse(j.fields.data.stringValue) : null; }
-async function fsSet(id, obj, keep) { if (!FSB) throw new Error('no cloud'); const r = await fetch(FSB + encodeURIComponent(CL.docId + id), { method: 'PATCH', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, updatedAt: { stringValue: new Date().toISOString() } } }) }); if (!r.ok) throw new Error('fs ' + r.status); }
+async function fsSet(id, obj, keep) { if (!FSB) throw new Error('no cloud'); const r = await fetch(FSB + encodeURIComponent(CL.docId + id), { method: 'PATCH', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, updatedAt: { stringValue: new Date().toISOString() } } }) }); if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw new Error('Firebase ' + r.status + (m ? ' – ' + m : '')); } }
 const net = window.__net = { online: false, last: 0, sent: '', poll: 0, busy: false, seenAct: 0, seenMsg: 0, first: true, other: null, tgt: null, remoteHearts: [], push: (force) => { net.force = force; } };
 function myState() {
   const me = game.me;
@@ -1071,7 +1076,7 @@ function compress(file) {
   return new Promise((res, rej) => { const img = new Image(); img.onload = () => { let s = Math.min(1, 1000 / Math.max(img.width, img.height)), q = .8, out = '';
     for (let k = 0; k < 8; k++) { const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       out = c.toDataURL('image/jpeg', q); if (out.length < 95000) break; if (q > .5) q -= .1; else s *= .8; }
-    URL.revokeObjectURL(img.src); out.length < 99000 ? res(out) : rej(new Error('big')); }; img.onerror = rej; img.src = URL.createObjectURL(file); });
+    URL.revokeObjectURL(img.src); out.length < 99000 ? res(out) : rej(new Error('зураг хэт том')); }; img.onerror = () => rej(new Error('энэ зургийн форматыг уншиж чадсангүй (JPG/PNG сонгоорой)')); img.src = URL.createObjectURL(file); });
 }
 async function uploadPhoto() {
   const files = [...$('#upFile').files]; if (!files.length) { toast('📷 Эхлээд зураг сонгоорой'); return; }
@@ -1089,7 +1094,7 @@ async function uploadPhoto() {
     }
     await fsSet('_mu_idx', idx);
     toast('🖼 Зураг нэмэгдлээ! Музей шинэчлэгдэж байна…'); setTimeout(reloadMuseum, 1200);
-  } catch (e) { toast('⚠️ Зургийг хадгалж чадсангүй'); btn.disabled = false; btn.textContent = '➕ Нэмэх'; }
+  } catch (e) { toast('⚠️ Зургийг хадгалж чадсангүй: ' + (e && e.message || e), 6000); btn.disabled = false; btn.textContent = '➕ Нэмэх'; }
 }
 const reloadMuseum = () => { location.href = location.pathname + '?enter' + (PREVIEW ? '&preview' : ''); };
 async function idxGet() { return Object.assign({ photos: [], cfg: {} }, (await fsGet('_mu_idx')) || {}); }
@@ -1129,15 +1134,17 @@ async function saveEdit() {
     await fsSet('_mu_idx', idx); IDX = idx; mgrDirty = true;
     const ap = allPhotos.find((a) => a.key === r.key); if (ap) Object.assign(ap, v);
     $('#edM').classList.add('hidden'); renderMgr(); toast('✅ Хадгаллаа');
-  } catch (e) { toast('⚠️ Хадгалж чадсангүй'); }
+  } catch (e) { toast('⚠️ Хадгалж чадсангүй: ' + (e.message || e)); }
   btn.disabled = false; btn.textContent = '💾 Хадгалах';
 }
+function askConfirm(text) { return new Promise((res) => { $('#cfTxt').textContent = text; const m = $('#cfM'); m.classList.remove('hidden');
+  const done = (v) => { m.classList.add('hidden'); res(v); }; $('#cfYes').onclick = () => done(true); $('#cfNo').onclick = () => done(false); }); }
 async function delRow(r) {
-  if (!confirm(`"${r.caption || 'Энэ зураг'}"-ийг хананаас устгах уу?`)) return;
+  if (!(await askConfirm(`"${r.caption || 'Энэ зураг'}"-ийг хананаас устгах уу?`))) return;
   try { const idx = await idxGet();
     if (r.cfg) (idx.cfg[r.key] = idx.cfg[r.key] || {}).hidden = true; else { idx.photos = idx.photos.filter((p) => p.id !== r.key); fsDel('_mu_' + r.key); }
     await fsSet('_mu_idx', idx); IDX = idx; mgrDirty = true; $('#edM').classList.add('hidden'); renderMgr(); toast('🗑 Устгалаа');
-  } catch (e) { toast('⚠️ Устгаж чадсангүй'); }
+  } catch (e) { toast('⚠️ Устгаж чадсангүй: ' + (e.message || e)); }
 }
 async function restoreRow(r) {
   try { const idx = await idxGet(); if (idx.cfg[r.key]) idx.cfg[r.key].hidden = false; await fsSet('_mu_idx', idx); IDX = idx; mgrDirty = true; renderMgr(); toast('♻️ Буцаад хананд өлгөгдөнө'); } catch (e) { toast('⚠️ Алдаа гарлаа'); }
@@ -1184,7 +1191,7 @@ function setupUI() {
   $('#upGo').onclick = uploadPhoto;
   $('#upFile').onchange = () => { const f = $('#upFile').files[0]; if (f) { $('#upPrev').src = URL.createObjectURL(f); $('#upPrev').classList.remove('hidden'); } };
   document.querySelectorAll('.modal .x').forEach((b) => { if (!['edClose', 'blowClose'].includes(b.id)) b.onclick = closeModals; });
-  document.querySelectorAll('.modal').forEach((m) => { m.addEventListener('pointerdown', (e) => { if (e.target !== m || m.id === 'blowM') return; if (m.id === 'edM') m.classList.add('hidden'); else closeModals(); }); });
+  document.querySelectorAll('.modal').forEach((m) => { m.addEventListener('pointerdown', (e) => { if (e.target !== m || m.id === 'blowM' || m.id === 'cfM') return; if (m.id === 'edM') m.classList.add('hidden'); else closeModals(); }); });
   $('#lbPrev').onclick = () => openPhoto(lbIdx - 1); $('#lbNext').onclick = () => openPhoto(lbIdx + 1);
   $('#lbSend').onclick = addNote; $('#lbIn').onkeydown = (e) => { if (e.key === 'Enter') addNote(); e.stopPropagation(); };
   $('#lbSong').onclick = () => { const p = allPhotos[lbIdx]; if (!p.song) return; if (songA) { songA.pause(); songA = null; $('#lbSong').textContent = '▶ Тэр үеийн дуу'; if (musicWas) setMusic(true); return; }
