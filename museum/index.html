@@ -549,6 +549,21 @@ function textPlane(lines, w, h, opt = {}) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: opt.double ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false }));
 }
+// Зургийн доорх шошго: өндөр нягтралтай, урт гарчгийг 2 мөрөнд багтааж, үсгийн хэмжээг автоматаар тааруулна
+function frameLabel(date, caption) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), Wc = 1024, Hc = 360; c.width = Wc; c.height = Hc;
+  x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(0, 0, Wc, Hc, 28); x.fill();
+  x.strokeStyle = '#eadfe3'; x.lineWidth = 6; x.beginPath(); x.roundRect(3, 3, Wc - 6, Hc - 6, 26); x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#9a6b80'; x.font = '800 64px Nunito, sans-serif'; x.fillText(date || '', Wc / 2, 70);
+  let size = 92, lines = [];
+  for (; size >= 52; size -= 4) { x.font = `900 ${size}px Nunito, sans-serif`; lines = wrapText(x, caption || '', Wc - 80); if (lines.length <= 2 && lines.every((l) => x.measureText(l).width <= Wc - 80)) break; }
+  if (lines.length > 2) { lines = lines.slice(0, 2); lines[1] = lines[1].replace(/.{2}$/, '…'); }
+  x.fillStyle = '#4b2638'; const top = lines.length === 1 ? 215 : 175;
+  lines.forEach((l, i) => x.fillText(l, Wc / 2, top + i * size * 1.1));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15 * Hc / Wc), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+}
 function heartGeo(s = 1) {
   const sh = new THREE.Shape(); sh.moveTo(0, -.5 * s);
   sh.bezierCurveTo(-.12 * s, -.38 * s, -.62 * s, -.05 * s, -.5 * s, .22 * s); sh.bezierCurveTo(-.4 * s, .48 * s, -.08 * s, .5 * s, 0, .25 * s);
@@ -645,8 +660,8 @@ async function startMuseum() {
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(pw + .18, ph + .18), new THREE.MeshStandardMaterial({ color: '#ffffff' })); mat.position.z = .085; g.add(mat);
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), tex ? new THREE.MeshStandardMaterial({ map: tex, roughness: .6 }) : new THREE.MeshStandardMaterial({ color: '#ffd0df' }));
     pic.position.z = .09; pic.userData.idx = i; g.add(pic); game.pics.push(pic);
-    const lab = textPlane([{ t: p.date || '', f: '700 34px Nunito, sans-serif', c: '#9a6b80' }, { t: (p.caption || '').slice(0, 22), f: '900 40px Nunito, sans-serif' }], .8, .25);
-    lab.position.set(0, -ph / 2 - .42, .03); g.add(lab);
+    const lab = frameLabel(p.date, p.caption);
+    lab.position.set(0, -ph / 2 - .4, .03); g.add(lab);
     const sp = new THREE.SpotLight('#fff2e0', 14, 6, .55, .7, 1.4);
     sp.position.set(side * (W / 2 - 1.6), H - .15, z); sp.target.position.set(side * (W / 2), 2.15, z); sc.add(sp); sc.add(sp.target);
     game.frames.push({ x: side * (W / 2 - 1.2), z, p, i, g, ph });
