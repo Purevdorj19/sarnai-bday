@@ -225,6 +225,11 @@ nav.bottom button{position:relative}
 .qz-del.sure{color:#fff;background:#e35d6a;border-radius:999px}
 .qz-sticky{padding-top:6px}
 /* ------------------------------------------------ Хамт */
+.museum-link{display:flex;gap:14px;align-items:center;text-decoration:none;color:#fff;background:linear-gradient(135deg,#ff8fb3,#c23d6e);border-radius:22px;padding:16px 18px;margin-bottom:16px;box-shadow:0 10px 24px rgba(232,87,138,.3)}
+.museum-link.locked{background:linear-gradient(135deg,#d9c3cc,#b89aa8);box-shadow:none}
+.museum-link.shake{animation:mshake .4s}
+@keyframes mshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.museum-link span{font-size:38px}.museum-link b{display:block;font-size:18px}.museum-link small{display:block;opacity:.9;font-weight:700}
 .us-card{margin-bottom:16px}
 .mood-h{font-weight:900;color:var(--rose);font-size:17px;margin-bottom:8px}
 .mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -512,6 +517,7 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
   <section class="tab hidden" id="tab-us">
     <h2 class="section-h">💞 Хамтдаа</h2>
     <p class="section-p">Тоглоом, дуу, дурсамж: хоёулаа нэмж, хоёулаа харна.</p>
+    <a class="museum-link hidden" id="museumLink" href="#"><span>🏛</span><div><b>Бидний музей</b><small>3D музейд хамтдаа алхаж, дурсамжаа үзэцгээе →</small></div></a>
     <div id="usRoot"></div>
   </section>
 
@@ -1982,6 +1988,19 @@ function openNy() {
 /* ---------- Эхлэх */
 if (!RESETTING && !couponViewer() && store.get('unlocked', false)) unlock();
 })();
+
+/* ---------- 🏛 Музей рүү холбоос */
+function renderMuseumCard() {
+  const G2 = window.GIFT || {}, u = G2.museumUrl, a = document.getElementById('museumLink'); if (!u || !a) return;
+  let who = null; try { who = localStorage.getItem('gift_who'); } catch (e) {}
+  const open = who === 'p' || (who === 's' && G2.museumOpen);
+  a.classList.remove('hidden'); a.classList.toggle('locked', !open); a.href = open ? u : '#';
+  a.querySelector('span').textContent = open ? '🏛' : '🔒';
+  a.querySelector('small').textContent = !open ? 'Удахгүй нээгдэнэ… 💗' : (who === 'p' && !G2.museumOpen ? '🔑 Зөвхөн чамд нээлттэй — Сарнайд цоожтой харагдаж байгаа' : '3D музейд хамтдаа алхаж, дурсамжаа үзэцгээе →');
+  a.onclick = (e) => { if (!open) { e.preventDefault(); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); } };
+}
+renderMuseumCard();
+document.addEventListener('click', (e) => { if (e.target.closest('[data-tab]') || e.target.closest('#lockScreen, .lock, #lock')) setTimeout(renderMuseumCard, 60); }, true);
 </script>
 </body>
 </html>
