@@ -326,7 +326,7 @@ function transplant(srcScene, dst, re, bones) {
     host.add(m);
   });
 }
-const RE = { head: /^(Wolf3D_Head|EyeLeft|EyeRight|Wolf3D_Teeth)$/, hair: /hair/i, outfit: /^Wolf3D_Outfit/, glasses: /Glasses/ };
+const RE = { head: /^(Wolf3D_Head|EyeLeft|EyeRight|Wolf3D_Teeth)$/, hair: /hair/i, outfit: /^(Wolf3D_Outfit|Wolf3D_Body$)/, glasses: /Glasses/ };
 async function makeChar(L, who) {
   const sex = L.sex, cu = who && custom(who);
   let model;
@@ -557,7 +557,7 @@ async function startMuseum() {
   if (matchMedia('(pointer:coarse)').matches) $('#joy').classList.remove('hidden');
   if (game) { await replaceChars(); game.run = true; last = 0; loop(performance.now()); return; }
   layout();
-  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }); r.setPixelRatio(Math.min(1.75, devicePixelRatio));
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }); r.setPixelRatio(Math.min(matchMedia('(pointer:coarse)').matches ? 1.5 : 1.75, devicePixelRatio));
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
   $('#game').appendChild(r.domElement);
   const sc = new THREE.Scene(); sc.background = new THREE.Color('#2a2026'); sc.fog = new THREE.Fog('#2a2026', 24, 30 + (Z0 - ZEND));
@@ -597,7 +597,7 @@ async function startMuseum() {
   const lampM = new THREE.MeshBasicMaterial({ color: '#fff4dc' });
   const lamp = (x, z, i = 3, col = '#ffe9cf') => { const l = new THREE.Mesh(new THREE.CircleGeometry(.35, 20), lampM); l.rotation.x = Math.PI / 2; l.position.set(x, H - .01, z); sc.add(l);
     const pl = new THREE.PointLight(col, i, 9, 1.6); pl.position.set(x, H - .3, z); sc.add(pl); return pl; };
-  for (let z = Z0 - 3; z > ZEND + 2; z -= 5) lamp(0, z);
+  for (let z = Z0 - 3; z > ZEND + 2; z -= 9) lamp(0, z, 4);
   lamp(0, Z0 + SR / 2, 4, '#ffc2d8'); lamp(W / 2 + BR / 2, ZB, 4, '#ffe2b0');
 
   // ---------- Хүрээтэй зургууд + улирлын цонх + самбар
@@ -625,8 +625,6 @@ async function startMuseum() {
   // Улирлын самбар (таазнаас өлгөөтэй) + ханын өнгөт тууз
   const SEA_COL = ['#ffd34d', '#e98a3c', '#8fb3e8'];
   zoneStart.forEach((zs, k) => { if (zs === null) return;
-    const sign = textPlane([{ t: SEASONS[k] || '', f: '700 96px Caveat, cursive', c: '#ffffff' }], 1.9, .5, { bg: SEA_COL[k], double: true }); sign.position.set(0, 3.85, zs - 1.2); sc.add(sign);
-    [-1.1, 1.1].forEach((x) => { const rod = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .55), new THREE.MeshBasicMaterial({ color: '#333' })); rod.position.set(x * .8, 4.25, zs - 1.2); sc.add(rod); });
     const ze = k < 2 && zoneStart[k + 1] !== null ? zoneStart[k + 1] : LAST_Z - 1.5;
     [-1, 1].forEach((sd) => { const b = new THREE.Mesh(new THREE.BoxGeometry(.03, .14, zs - ze), new THREE.MeshStandardMaterial({ color: SEA_COL[k] })); b.position.set(sd * (W / 2 - .02), 3.72, (zs + ze) / 2); sc.add(b); });
   });
@@ -651,7 +649,7 @@ async function startMuseum() {
 
   // ---------- Цуглуулах 5 зүрх
   HEART_POS().forEach(([x, z], i) => { if (found.has(i)) return; const m = new THREE.Mesh(heartGeo(.42), heartMat); m.position.set(x, .75, z); m.castShadow = true; sc.add(m);
-    const pl = new THREE.PointLight('#ff5c93', 1.6, 2.6, 2); pl.position.set(x, .9, z); sc.add(pl); game.hearts.push({ i, m, pl, x, z }); });
+    game.hearts.push({ i, m, x, z }); });
 
   // ---------- Нууц өрөө (орцны ард)
   const door = (w, col, signLines) => { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.BoxGeometry(w, DH, .08), new THREE.MeshStandardMaterial({ color: col, roughness: .5 })); p.position.y = DH / 2; p.castShadow = true; g.add(p);
@@ -948,7 +946,7 @@ function sendChat() {
 function updateHeartsUI() { $('#heartPill').textContent = (secretOpen() ? '🔓 ' : '💗 ') + Math.min(5, found.size) + '/5'; }
 function collectHeart(i, remote) {
   if (found.has(i)) return; found.add(i); save('hearts', [...found]);
-  const h = game.hearts.find((x) => x.i === i); if (h) { game.sc.remove(h.m); game.sc.remove(h.pl); game.hearts = game.hearts.filter((x) => x !== h); }
+  const h = game.hearts.find((x) => x.i === i); if (h) { game.sc.remove(h.m); game.hearts = game.hearts.filter((x) => x !== h); }
   updateHeartsUI(); net.push(true);
   if (!remote) { heartRain(8); toast(found.size < 5 ? `💗 Зүрх оллоо! (${found.size}/5)` : '🔓 Бүх зүрхийг оллоо! Орцны нууц өрөө нээгдлээ'); }
   if (found.size >= 5) game.openS = true;
