@@ -182,7 +182,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="rb" id="chatBtn" title="Чат">💬<small>Чат</small></button>
     <button class="rb" id="waveBtn" title="Даллах">👋<small>Даллах</small></button>
     <button class="rb" id="hugBtn" title="Тэврэх">🤗<small>Тэврэх</small></button>
-    <button class="rb" id="holdBtn" title="Гар барих">🤝<small>Гар барих</small></button>
+    <button class="rb" id="holdBtn" title="Гарнаас хөтлөх">🫱<small>Гарнаас хөтлөх</small></button>
     <button class="rb" id="danceBtn" title="Бүжиглэх">💃<small>Бүжиглэх</small></button>
   </div>
 </div>
@@ -797,21 +797,56 @@ function aim(bone, child, dirW, k) {
   bone.quaternion.slerp(_q3, Math.min(1, k)); bone.updateMatrixWorld(true);
 }
 function localDir(ch, x, y, z) { return _d.set(x, y, z).normalize().applyQuaternion(ch.quaternion).clone(); }
+// Хоёр яст гарын IK: мөр → тохой → гарыг зорилтот цэг рүү хүргэнэ (тохой нь pole зүг рүү)
+const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3(), _E = new THREE.Vector3(), _T = new THREE.Vector3(), _P = new THREE.Vector3(), _n = new THREE.Vector3();
+function ik(up, lo, hand, target, pole, k) {
+  if (!up || !lo || !hand || k <= 0) return;
+  up.getWorldPosition(_A); lo.getWorldPosition(_B); hand.getWorldPosition(_C);
+  const l1 = _A.distanceTo(_B), l2 = _B.distanceTo(_C);
+  _T.copy(target).sub(_A); const d = Math.min(Math.max(_T.length(), .05), (l1 + l2) * .999); _n.copy(_T).normalize();
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  _P.copy(pole).sub(_A); _P.addScaledVector(_n, -_P.dot(_n)); if (_P.lengthSq() < 1e-6) _P.set(0, -1, 0); _P.normalize();
+  _E.copy(_A).addScaledVector(_n, a).addScaledVector(_P, h);
+  aim(up, lo, _E.clone().sub(_A).normalize(), k);
+  lo.getWorldPosition(_B); _T.copy(_A).addScaledVector(_n, d);
+  aim(lo, hand, _T.sub(_B).normalize(), k);
+}
+// Дүрийн орон зай (урагш +z, зүүн +x) → дэлхийн цэг
+function wpt(ch, x, y, z) { return new THREE.Vector3(x, y, z).applyQuaternion(ch.quaternion).add(ch.position); }
+function bonesOf(ch) {
+  const u = ch.userData, m = u.model;
+  return u.arms || (u.arms = { la: m.getObjectByName('LeftArm'), lf: m.getObjectByName('LeftForeArm'), lh: m.getObjectByName('LeftHand'), ra: m.getObjectByName('RightArm'), rf: m.getObjectByName('RightForeArm'), rh: m.getObjectByName('RightHand'), ls: m.getObjectByName('LeftShoulder'), rs: m.getObjectByName('RightShoulder') });
+}
 function poseArms(ch, partner, now) {
   const u = ch.userData, m = u.model, P = u.pose; if (!m) return;
-  const bones = u.arms || (u.arms = { la: m.getObjectByName('LeftArm'), lf: m.getObjectByName('LeftForeArm'), lh: m.getObjectByName('LeftHand'), ra: m.getObjectByName('RightArm'), rf: m.getObjectByName('RightForeArm'), rh: m.getObjectByName('RightHand') });
+  const bones = bonesOf(ch);
   let kind = P && now < P.until ? P.k : null;
-  const holdOn = game.hold && partner && Math.hypot(ch.position.x - partner.position.x, ch.position.z - partner.position.z) < 1.4 && u.mode !== 'sit' && u.mode !== 'dance';
+  const dist = partner ? Math.hypot(ch.position.x - partner.position.x, ch.position.z - partner.position.z) : 9;
+  const holdOn = game.hold && partner && dist < 1.5 && u.mode !== 'sit' && u.mode !== 'dance';
   if (!kind && holdOn) kind = 'hold';
-  u.pw = THREE.MathUtils.damp(u.pw || 0, kind ? 1 : 0, 9, 1 / 60); if (kind) u.pk = kind; const k = u.pw, K = u.pk;
+  if (kind === 'hug' && dist > .9) kind = null;               // ойртож ирээгүй бол хараахан тэврэхгүй
+  u.pw = THREE.MathUtils.damp(u.pw || 0, kind ? 1 : 0, 8, 1 / 60); if (kind) u.pk = kind; const k = u.pw, K = u.pk;
   if (k < .01 || !K) return;
   m.updateMatrixWorld(true);
+  const s = u.s;
   if (K === 'wave') { const t = now / 1000; aim(bones.ra, bones.rf, localDir(ch, -.45, .85, .15), k); aim(bones.rf, bones.rh, localDir(ch, -.15 + Math.sin(t * 9) * .35, 1, .25), k); }
-  else if (K === 'hug') { aim(bones.la, bones.lf, localDir(ch, .35, .15, .9), k); aim(bones.lf, bones.lh, localDir(ch, -.75, .1, .6), k); aim(bones.ra, bones.rf, localDir(ch, -.35, .15, .9), k); aim(bones.rf, bones.rh, localDir(ch, .75, .1, .6), k); }
+  else if (K === 'hug' && partner) {
+    // Эмэгтэй нь хүзүү/мөрөөр, эрэгтэй нь бэлхүүсээр тэврэнэ
+    const ps = partner.userData.s, high = (looks[u.key] || {}).sex === 'F' || ((looks[u.key] || {}).sex === (looks[partner.userData.key] || {}).sex && u.key === myKey);
+    const y = high ? 1.36 * ps : 1.02 * ps, back = high ? -.06 : -.13, wide = high ? .1 : .12;
+    // partner-ын нуруун дээрх 2 цэг (partner-ын орон зайд: зүүн +x)
+    const tL = wpt(partner, -wide, y, back), tR = wpt(partner, wide, y - (high ? 0 : .05), back);
+    ik(bones.la, bones.lf, bones.lh, tL, wpt(ch, .55, (high ? 1.0 : .9) * s, .1), k);
+    ik(bones.ra, bones.rf, bones.rh, tR, wpt(ch, -.55, (high ? 1.0 : .9) * s, .1), k);
+  }
   else if (K === 'hold' && partner) {
-    _a.copy(partner.position).sub(ch.position); const inv = ch.quaternion.clone().invert(); _a.applyQuaternion(inv); const s = _a.x >= 0 ? 1 : -1;
-    const up = s > 0 ? bones.la : bones.ra, fo = s > 0 ? bones.lf : bones.rf, ha = s > 0 ? bones.lh : bones.rh;
-    aim(up, fo, localDir(ch, s * .32, -.95, .08), k); aim(fo, ha, localDir(ch, s * .3, -.92, .3), k);
+    // Гарнаас хөтлөх: хоёр мөрний дунд, ташааны өндөрт гар нийлнэ
+    _a.copy(partner.position).sub(ch.position).applyQuaternion(ch.quaternion.clone().invert()); const side = _a.x >= 0 ? 1 : -1;
+    const up = side > 0 ? bones.la : bones.ra, fo = side > 0 ? bones.lf : bones.rf, ha = side > 0 ? bones.lh : bones.rh;
+    const pu = bonesOf(partner); const pSide = (() => { _b.copy(ch.position).sub(partner.position).applyQuaternion(partner.quaternion.clone().invert()); return _b.x >= 0 ? 1 : -1; })();
+    const myS = up.getWorldPosition(new THREE.Vector3()), itS = (pSide > 0 ? pu.la : pu.ra); const otS = itS ? itS.getWorldPosition(new THREE.Vector3()) : partner.position.clone();
+    const meet = myS.clone().lerp(otS, .5); meet.y = Math.min(myS.y, otS.y) - .52 * Math.min(s, partner.userData.s);
+    ik(up, fo, ha, meet, wpt(ch, side * .25, .6 * s, -.35), k);
   }
 }
 function doAct(kind, remote) {
@@ -1052,7 +1087,7 @@ function setupUI() {
   $('#stopBtn').onclick = () => { if (g.mode === 'sit') standUp(); else state('walk'); };
   $('#waveBtn').onclick = () => doAct('wave');
   $('#hugBtn').onclick = () => doAct('hug');
-  $('#holdBtn').onclick = () => { g.holdMine = !g.holdMine; g.hold = g.holdMine || !!(net.online && net.tgt && net.tgt.hold); $('#holdBtn').classList.toggle('on', g.hold); toast(g.holdMine ? '🤝 Гар барьж алхацгаая' : 'Гараа тавьлаа'); net.push(true); };
+  $('#holdBtn').onclick = () => { g.holdMine = !g.holdMine; g.hold = g.holdMine || !!(net.online && net.tgt && net.tgt.hold); $('#holdBtn').classList.toggle('on', g.hold); toast(g.holdMine ? '🫱 Гарнаас нь хөтөлж алхацгаая' : 'Гараа тавьлаа'); net.push(true); };
   $('#chatBtn').onclick = () => ($('#chatBar').classList.contains('hidden') ? openChat() : $('#chatBar').classList.add('hidden'));
   $('#chatSend').onclick = sendChat; $('#chatIn').onkeydown = (e) => { if (e.key === 'Enter') { sendChat(); e.preventDefault(); } if (e.key === 'Escape') $('#chatBar').classList.add('hidden'); e.stopPropagation(); };
   $('#snapBtn').onclick = startSnap;
@@ -1095,7 +1130,7 @@ function loop(now) {
   if (hugging) {
     const dx = you.position.x - me.position.x, dz = you.position.z - me.position.z, d = Math.hypot(dx, dz) || 1;
     me.rotation.y = angLerp(me.rotation.y, Math.atan2(dx, dz), dt * 8);
-    if (d > .46) { tryMove(me.position, dx / d * Math.min(d - .46, 2 * dt), dz / d * Math.min(d - .46, 2 * dt)); me.userData.mode = 'walk'; } else me.userData.mode = 'idle';
+    if (d > .34) { tryMove(me.position, dx / d * Math.min(d - .34, 1.6 * dt), dz / d * Math.min(d - .34, 1.6 * dt)); me.userData.mode = 'walk'; } else me.userData.mode = 'idle';
     if (!net.online) you.rotation.y = angLerp(you.rotation.y, Math.atan2(-dx, -dz), dt * 8);
   }
   // ---- Нөгөө дүр: онлайн бол сүлжээгээр, үгүй бол дагагч
@@ -1106,7 +1141,7 @@ function loop(now) {
     const was = you.userData.mode; you.userData.mode = o.m === 'sit' || o.m === 'dance' ? o.m : d > .08 || o.m === 'walk' ? 'walk' : 'idle'; you.userData.walkSpeed = 1;
     if (o.m === 'sit') { you.position.set(seatX(you.userData.key), 0, BENCH_Z + .12); you.rotation.y = Math.PI; you.userData.tag.visible = false; } else if (was === 'sit') you.userData.tag.visible = true;
   } else if (g.mode !== 'sit' && g.mode !== 'dance' && !hugging) {
-    const side = g.hold ? 1 : .55, backD = g.hold ? .05 : .9;
+    const side = g.hold ? .45 : .55, backD = g.hold ? .62 : .9;
     const back = me.rotation.y + Math.PI, sgn = myKey === 'me' ? -1 : 1;
     const tx = me.position.x + Math.sin(back) * backD + Math.cos(back) * side * sgn * -1, tz = me.position.z + Math.cos(back) * backD - Math.sin(back) * side * sgn * -1;
     const dx = tx - you.position.x, dz = tz - you.position.z, d = Math.hypot(dx, dz);
