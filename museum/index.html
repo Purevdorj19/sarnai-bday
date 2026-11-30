@@ -822,10 +822,11 @@ function poseArms(ch, partner, now) {
   const bones = bonesOf(ch);
   let kind = P && now < P.until ? P.k : null;
   const dist = partner ? Math.hypot(ch.position.x - partner.position.x, ch.position.z - partner.position.z) : 9;
-  const holdOn = game.hold && partner && dist < 1.5 && u.mode !== 'sit' && u.mode !== 'dance';
+  const holdOn = game.hold && partner && dist < 1.15 && u.mode !== 'sit' && u.mode !== 'dance';
   if (!kind && holdOn) kind = 'hold';
   if (kind === 'hug' && dist > .9) kind = null;               // ойртож ирээгүй бол хараахан тэврэхгүй
-  u.pw = THREE.MathUtils.damp(u.pw || 0, kind ? 1 : 0, 8, 1 / 60); if (kind) u.pk = kind; const k = u.pw, K = u.pk;
+  const reach = kind === 'hold' ? THREE.MathUtils.clamp((1.15 - dist) / .3, 0, 1) : 1;
+  u.pw = THREE.MathUtils.damp(u.pw || 0, kind ? reach : 0, 8, 1 / 60); if (kind) u.pk = kind; const k = u.pw, K = u.pk;
   if (k < .01 || !K) return;
   m.updateMatrixWorld(true);
   const s = u.s;
@@ -1118,13 +1119,20 @@ function loop(now) {
   // ---- Миний хөдөлгөөн
   let mx = 0, mz = 0;
   if (!typing && !g.snap) { mx = (g.keys.d || g.keys.arrowright ? 1 : 0) - (g.keys.a || g.keys.arrowleft ? 1 : 0) + g.joy.x; mz = (g.keys.s || g.keys.arrowdown ? 1 : 0) - (g.keys.w || g.keys.arrowup ? 1 : 0) + g.joy.y; }
-  const mag = Math.min(1, Math.hypot(mx, mz));
+  const mag = Math.min(1, Math.hypot(mx, mz)), WALK = 1.75, NAT = 1.4;   // NAT: анимацийн жам ёсны алхах хурд (м/с)
+  const vel = g.vel || (g.vel = new THREE.Vector3());
   if (mag > .12 && g.mode !== 'sit') {
     if (g.mode === 'dance') state('walk'); if (me.userData.pose) me.userData.pose = null;
-    const a = Math.atan2(mx, mz) + g.yaw, sp = 2.3 * mag; me.userData.walkSpeed = .55 + .75 * mag;
-    const dx = Math.sin(a) * sp * dt, dz = Math.cos(a) * sp * dt; tryMove(me.position, dx, dz);
-    me.rotation.y = angLerp(me.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 12)); me.userData.mode = 'walk';
-  } else if (g.mode === 'walk') me.userData.mode = 'idle';
+    const a = Math.atan2(mx, mz) + g.yaw; _cv.set(Math.sin(a), 0, Math.cos(a)).multiplyScalar(WALK * mag);
+  } else _cv.set(0, 0, 0);
+  if (g.mode !== 'sit') {
+    vel.lerp(_cv, 1 - Math.exp(-dt * (_cv.lengthSq() > vel.lengthSq() ? 7 : 10)));            // зөөлөн хурдасч, зөөлөн зогсоно
+    if (vel.lengthSq() > 1e-4) tryMove(me.position, vel.x * dt, vel.z * dt);
+    const spd = vel.length();
+    if (spd > .08) me.rotation.y = angLerp(me.rotation.y, Math.atan2(vel.x, vel.z), 1 - Math.exp(-dt * 9));
+    if (g.mode === 'walk') { if (spd > .25) me.userData.mode = 'walk'; else if (spd < .12) me.userData.mode = 'idle'; }
+    me.userData.walkSpeed = THREE.MathUtils.clamp(spd / NAT, .55, 1.35);
+  } else vel.set(0, 0, 0);
   // Тэврэлт: бие биеэ харж ойртоно
   const hugging = g.hugT && now < g.hugT.until;
   if (hugging) {
@@ -1138,19 +1146,27 @@ function loop(now) {
     const o = net.tgt, dx = o.x - you.position.x, dz = o.z - you.position.z, d = Math.hypot(dx, dz);
     if (d > 6) you.position.set(o.x, 0, o.z); else { you.position.x += dx * Math.min(1, dt * 7); you.position.z += dz * Math.min(1, dt * 7); }
     you.rotation.y = angLerp(you.rotation.y, o.r, Math.min(1, dt * 10));
-    const was = you.userData.mode; you.userData.mode = o.m === 'sit' || o.m === 'dance' ? o.m : d > .08 || o.m === 'walk' ? 'walk' : 'idle'; you.userData.walkSpeed = 1;
+    const was = you.userData.mode; you.userData.mode = o.m === 'sit' || o.m === 'dance' ? o.m : o.m === 'walk' || d > .3 ? 'walk' : d < .08 ? 'idle' : (was === 'walk' ? 'walk' : 'idle'); you.userData.walkSpeed = 1.1;
     if (o.m === 'sit') { you.position.set(seatX(you.userData.key), 0, BENCH_Z + .12); you.rotation.y = Math.PI; you.userData.tag.visible = false; } else if (was === 'sit') you.userData.tag.visible = true;
   } else if (g.mode !== 'sit' && g.mode !== 'dance' && !hugging) {
-    const side = g.hold ? .45 : .55, backD = g.hold ? .62 : .9;
+    const side = g.hold ? .42 : .5, backD = g.hold ? .55 : .75;
     const back = me.rotation.y + Math.PI, sgn = myKey === 'me' ? -1 : 1;
-    const tx = me.position.x + Math.sin(back) * backD + Math.cos(back) * side * sgn * -1, tz = me.position.z + Math.cos(back) * backD - Math.sin(back) * side * sgn * -1;
+    // Миний хурдыг урьдчилан тооцож, хойно хоцрохгүй дагана
+    const tx = me.position.x + Math.sin(back) * backD - Math.cos(back) * side * sgn + vel.x * .2, tz = me.position.z + Math.cos(back) * backD + Math.sin(back) * side * sgn + vel.z * .2;
     const dx = tx - you.position.x, dz = tz - you.position.z, d = Math.hypot(dx, dz);
-    if (d > 7) you.position.set(tx, 0, tz);
-    else if (d > .18) { const spd = Math.min(d * 3, 2.8), sp = Math.min(d, spd * dt); you.userData.walkSpeed = Math.max(.6, spd / 1.75); if (!tryMove(you.position, dx / d * sp, dz / d * sp) && d > 2.5) you.position.set(me.position.x, 0, me.position.z + .01);
-      you.rotation.y = angLerp(you.rotation.y, d > .4 ? Math.atan2(dx, dz) : me.rotation.y, Math.min(1, dt * 10)); you.userData.mode = d > .35 ? 'walk' : 'idle'; }
-    else { you.userData.mode = 'idle'; you.rotation.y = angLerp(you.rotation.y, me.rotation.y, dt * 4); }
-    const sx = you.position.x - me.position.x, sz = you.position.z - me.position.z, sd = Math.hypot(sx, sz), minD = g.hold ? .55 : .7;
-    if (sd < minD && sd > 0) { const nx = me.position.x + sx / sd * minD, nz = me.position.z + sz / sd * minD; if (walkable(nx, nz)) { you.position.x = nx; you.position.z = nz; } }
+    const fv = g.fvel || (g.fvel = new THREE.Vector3());
+    if (d > 7) { you.position.set(tx, 0, tz); fv.set(0, 0, 0); }
+    else {
+      const want = d > .06 ? Math.min(2.4, Math.max(0, d - .04) * 3.2 + vel.length() * .6) : 0;
+      _cv.set(dx, 0, dz).normalize().multiplyScalar(want); fv.lerp(_cv, 1 - Math.exp(-dt * 6));
+      if (fv.lengthSq() > 1e-5 && !tryMove(you.position, fv.x * dt, fv.z * dt) && d > 2.5) you.position.set(me.position.x, 0, me.position.z + .01);
+    }
+    const fs = fv.length();
+    if (fs > .25) you.userData.mode = 'walk'; else if (fs < .1) you.userData.mode = 'idle';
+    you.userData.walkSpeed = THREE.MathUtils.clamp(fs / NAT, .55, 1.4);
+    you.rotation.y = angLerp(you.rotation.y, fs > .3 ? Math.atan2(fv.x, fv.z) : me.rotation.y, 1 - Math.exp(-dt * (fs > .3 ? 8 : 3)));
+    const sx = you.position.x - me.position.x, sz = you.position.z - me.position.z, sd = Math.hypot(sx, sz), minD = g.hold ? .5 : .6;
+    if (sd < minD && sd > 0) { const nx = me.position.x + sx / sd * minD, nz = me.position.z + sz / sd * minD; if (walkable(nx, nz)) { you.position.x += (nx - you.position.x) * .5; you.position.z += (nz - you.position.z) * .5; } }
   }
   if (g.mode === 'dance' && !net.online) { you.rotation.y = angLerp(you.rotation.y, Math.atan2(me.position.x - you.position.x, me.position.z - you.position.z), dt * 5); me.rotation.y = angLerp(me.rotation.y, Math.atan2(you.position.x - me.position.x, you.position.z - me.position.z), dt * 5); }
   // ---- Зураг авах (selfie)
