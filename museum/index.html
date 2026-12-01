@@ -151,18 +151,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lvl{height:12px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:10px 0}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34d,#e8578a);transition:width .1s}
 .iam .seg button{font-size:13px}
 /* ---- Утас: хэвтээ дэлгэц */
+/* Утас/таблет: товч, жойстикийг дэлгэцийн хэмжээнд харьцуулж (vmin) тогтооно — ямар ч утсан дээр ижил харагдана */
+@media (pointer:coarse){
+  #joy{width:31vmin;height:31vmin}#joy i{width:13vmin;height:13vmin;margin:-6.5vmin 0 0 -6.5vmin}
+  .rb{width:11.8vmin;height:11.8vmin;font-size:5.2vmin}.rbtns,.rbtns .icons{gap:1.8vmin}
+  .pill{padding:1.6vmin 3vmin;font-size:3.4vmin}.pill.ic{padding:1.6vmin 2.6vmin;font-size:3.9vmin}
+  .act{padding:2.3vmin 3.8vmin;font-size:3.4vmin}
+}
 #rotate{position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 50% 40%,#fff,#ffe3ec 75%);display:none;place-items:center;text-align:center;padding:24px;color:var(--rose)}
 #rotate .phone{font-size:84px;display:inline-block;animation:rot 2.2s ease-in-out infinite}
 @keyframes rot{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 #rotate p{font-size:22px;font-weight:900;margin:14px 0 6px}#rotate small{color:var(--muted);font-weight:700}
 #rotate button{margin-top:22px;border:0;background:none;color:var(--muted);font-weight:800;text-decoration:underline;font-size:13px}
 @media (pointer:coarse) and (orientation:portrait){body.ingame:not(.portraitOK) #rotate{display:grid}}
-@media (orientation:landscape) and (max-height:520px){
+@media (pointer:coarse) and (orientation:landscape), (orientation:landscape) and (max-height:520px){
   .top{top:calc(6px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}
-  .pill{padding:6px 12px;font-size:13px}.pill.ic{padding:6px 10px;font-size:15px}
-  .rbtns{right:calc(12px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));gap:7px}
-  .rbtns .icons{display:grid;grid-template-columns:repeat(2,46px);gap:7px;direction:rtl}.rb{width:46px;height:46px;font-size:20px}.act{padding:9px 15px;font-size:13px}
-  #joy{left:calc(20px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:122px;height:122px}#joy i{width:50px;height:50px;margin:-25px 0 0 -25px}
+  .rbtns{right:calc(12px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}
+  .rbtns .icons{display:grid;grid-template-columns:repeat(2,auto);direction:rtl}
+  #joy{left:calc(20px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}
   #card{bottom:calc(10px + env(safe-area-inset-bottom));top:auto;padding:6px 16px;max-width:46vw}#card b{font-size:22px}#card small{font-size:11px}
   #chatLog{top:calc(48px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
   #toasts{top:calc(46px + env(safe-area-inset-top))}
