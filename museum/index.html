@@ -325,7 +325,7 @@ if (M.guard) {
 const SRC = { girl1: 'models/girl1.glb', boy1: 'models/boy1.glb', brunette: 'models/parts/brunette.glb', guy2: 'models/parts/guy2.glb', hairLong: 'models/parts/hair_long.glb', hSwept: 'models/parts/hair_swept.glb', hCurly: 'models/parts/hair_curly.glb', };
 const BASE = { F: 'girl1', M: 'boy1' };
 const FACES = { F: [['girl1', 'Нүүр 1'], ['brunette', 'Нүүр 2']], M: [['guy2', 'Нүүр 1'], ['boy1', 'Нүүр 2 (сахалтай)']] };
-const HAIRSTYLES = { F: [['hairLong', 'Урт долгионт'], ['girl1', 'Богино тайрмал'], ['boy1', 'Богино сэгсгэр']], M: [['boy1', 'Богино сэгсгэр'], ['hSwept', 'Дээш самнасан'], ['hCurly', 'Буржгар'], ['guy2', 'Тайрсан']] };
+const HAIRSTYLES = { F: [['hairLong', 'Урт долгионт'], ['girl1', 'Богино каре'], ['boy1', 'Богино сэгсгэр']], M: [['boy1', 'Богино сэгсгэр'], ['hSwept', 'Дээш самнасан'], ['hCurly', 'Буржгар'], ['guy2', 'Тайрсан']] };
 const OUTFITS = { F: [['brunette', 'Биед таарсан'], ['girl1', 'Пальто']], M: [['boy1', 'Футболк'], ['guy2', 'Хээтэй футболк']] };
 const HAIRS = ['#0f0b0a', '#2a1a12', '#4a2e1f', '#7a4f30', '#b98a55', '#b0476b', '#6d5bd0'];
 const SKINS = ['#e9bea6', '#dcaa8d', '#cf9b7c', '#c08a66', '#a06c4c', '#6e4630'];
@@ -625,6 +625,17 @@ function blobShadow() {
     _blobM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), _blobM); m.rotation.x = -Math.PI / 2; m.position.y = .012; return m;
 }
+// Хаалганы самбар: мөр бүрийг өргөнд нь багтаан үсгийн хэмжээг автоматаар багасгана
+function fitSign(lines, w, h, bg, border) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), Wc = 1024, Hc = Math.round(1024 * h / w); c.width = Wc; c.height = Hc;
+  x.fillStyle = bg; x.beginPath(); x.roundRect(0, 0, Wc, Hc, 40); x.fill(); x.strokeStyle = border; x.lineWidth = 14; x.beginPath(); x.roundRect(7, 7, Wc - 14, Hc - 14, 34); x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  lines.forEach((l, i) => { const m = l.f.match(/^(\d+)\s+(\d+)px\s+(.*)$/); let size = (+m[2]) * 2.6; const fam = m[3];
+    do { x.font = `${m[1]} ${size}px ${fam}`; size -= 4; } while (x.measureText(l.t).width > Wc - 90 && size > 20);
+    x.fillStyle = l.c || '#4b2638'; x.fillText(l.t, Wc / 2, (i + .5) * Hc / lines.length + (i ? -8 : 8)); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, toneMapped: false }));
+}
 // Зургийн доорх шошго: өндөр нягтралтай, урт гарчгийг 2 мөрөнд багтааж, үсгийн хэмжээг автоматаар тааруулна
 function frameLabel(date, caption) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), Wc = 1024, Hc = 360; c.width = Wc; c.height = Hc;
@@ -778,7 +789,7 @@ async function startMuseum() {
 
   // ---------- Нууц өрөө (орцны ард)
   const door = (w, col, signLines) => { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.BoxGeometry(w, DH, .08), new THREE.MeshStandardMaterial({ color: col, roughness: .5 })); p.position.y = DH / 2; p.castShadow = true; g.add(p);
-    const s = textPlane(signLines, 1.3, .62, { bg: '#fff7fa', border: '#e8578a', double: true }); s.position.set(0, 1.55, 0); g.add(s);
+    const s = fitSign(signLines, 1.36, .66, '#fff7fa', '#e8578a'); s.position.set(0, 1.6, 0); g.add(s);
     const s2 = s.clone(); s2.position.z = -.05; s2.rotation.y = Math.PI; g.add(s2); s.position.z = .05; return g; };
   game.sDoor = door(D * 2, '#d4708f', [{ t: '🔒 Нууц өрөө', f: '900 46px Nunito, sans-serif', c: '#c23d6e' }, { t: '5 зүрх олж нээгээрэй', f: '800 34px Nunito, sans-serif' }]);
   game.sDoor.position.set(0, 0, Z0); sc.add(game.sDoor);
@@ -1465,8 +1476,8 @@ function loop(now) {
   g.sun.position.set(me.position.x + 2, 10, me.position.z + 4); g.sun.target.position.copy(me.position);
   // ---- Зүрх, хаалга, бөмбөлөг, лаа
   g.hearts.forEach((h) => { h.m.rotation.y += dt * 2; h.m.position.y = .75 + Math.sin(g.t * 2.5 + h.i) * .12; if (Math.hypot(h.x - me.position.x, h.z - me.position.z) < .95) collectHeart(h.i); });
-  if (secretOpen()) g.sDoor.position.y = THREE.MathUtils.damp(g.sDoor.position.y, DH + .1, 3, dt);
-  if (bdayOpen()) g.bDoor.position.y = THREE.MathUtils.damp(g.bDoor.position.y, DH + .1, 3, dt);
+  if (secretOpen()) { g.sDoor.position.y = THREE.MathUtils.damp(g.sDoor.position.y, H + .1, 2.5, dt); g.sDoor.visible = g.sDoor.position.y < H; }
+  if (bdayOpen()) { g.bDoor.position.y = THREE.MathUtils.damp(g.bDoor.position.y, H + .1, 2.5, dt); g.bDoor.visible = g.bDoor.position.y < H; }
   g.bigHeart.rotation.y += dt * 1.2; g.bigHeart.position.y = 1.75 + Math.sin(g.t * 2) * .08;
   (g.floaty || []).forEach((m) => { m.rotation.y += dt; m.position.y += Math.sin(g.t + m.userData.f) * .002; });
   g.balloons.forEach((b) => { b.position.y = b.userData.y + Math.sin(g.t * 1.2 + b.userData.f) * .12; });
