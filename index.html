@@ -241,6 +241,7 @@ nav.bottom button{position:relative}
 .qz-del.sure{color:#fff;background:#e35d6a;border-radius:999px}
 .qz-sticky{padding-top:6px}
 /* ------------------------------------------------ Хамт */
+.hug-stats{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center}.hug-stats b{color:var(--rose);white-space:nowrap}.hug-stats .hs-t{font-size:11px;opacity:.85}
 .museum-link{display:flex;gap:14px;align-items:center;text-decoration:none;color:#fff;background:linear-gradient(135deg,#ff8fb3,#c23d6e);border-radius:22px;padding:16px 18px;margin-bottom:16px;box-shadow:0 10px 24px rgba(232,87,138,.3)}
 .museum-link.locked{background:linear-gradient(135deg,#d9c3cc,#b89aa8);box-shadow:none}
 .museum-link.shake{animation:mshake .4s}
@@ -1260,7 +1261,8 @@ function renderMood() {
       <div class="mood-p"><div class="who">${nameIcon(w)} Чи</div><div class="big">${me ? esc(me.e) : '—'}</div><div class="sub">${me ? `${esc(mt(me))} · ${when(me)}` : 'сонгоогүй'}</div></div>
       <div class="mood-p"><div class="who">${nameIcon(o)} ${esc(QN[o])}</div><div class="big">${ot ? esc(ot.e) : '—'}</div><div class="sub">${ot ? `${esc(mt(ot))} · ${when(ot)}` : 'одоохондоо сонгоогүй'}</div></div>
     </div>
-    <button class="btn block" data-hug>🤗 ${esc(QD[o])} тэврэлт илгээх</button>`;
+    <button class="btn block" data-hug>🤗 ${esc(QD[o])} тэврэлт илгээх</button>
+    ${hugStats(w, o)}`;
   el.onclick = (e) => {
     const m = e.target.closest('[data-mood]');
     if (m) { store.set('mood_' + w, { e: m.dataset.mood, day: t, at: new Date().toISOString() }); burst(e.clientX, e.clientY); renderMood(); toast('Хадгаллаа! ' + QD[o] + ' харагдана 💗'); }
@@ -1270,10 +1272,25 @@ function renderMood() {
       hb.disabled = true; hb.classList.add('sent'); hb.textContent = '💗 Тэврэлт илгээгдлээ!';
       requestAnimationFrame(() => setTimeout(() => {                  // хадгалалтыг анимацийн дараа хийнэ
         const h = store.get('hug_' + o, []); h.push(new Date().toISOString()); store.set('hug_' + o, h.slice(-50));
+        const st = $('#hugStats'); if (st) st.outerHTML = hugStats(w, o);
       }, 50));
       setTimeout(() => { hb.disabled = false; hb.classList.remove('sent'); hb.textContent = `🤗 ${QD[o]} тэврэлт илгээх`; }, 2500);
     }
   };
+}
+// Тэврэлтийн жижиг түүх: хэдэн удаа, хэзээ
+function hugTime(iso) {
+  const d = new Date(iso); if (isNaN(d)) return ''; const p2 = (n) => String(n).padStart(2, '0'), hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
+  const dd = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 864e5);
+  return dd === 0 ? 'өнөөдөр ' + hm : dd === 1 ? 'өчигдөр ' + hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+function hugStats(w, o) {
+  const sent = store.get('hug_' + o, []), got = store.get('hug_' + w, []), today = new Date().toDateString();
+  const line = (arr, label) => { if (!arr.length) return `<div>${label}: <b>—</b></div>`;
+    const td = arr.filter((x) => new Date(x).toDateString() === today).length;
+    return `<div>${label}: <b>${arr.length}</b>${td ? ` (өнөөдөр ${td})` : ''} · сүүлд <b>${hugTime(arr[arr.length - 1])}</b></div>`; };
+  const recent = got.slice(-3).reverse().map(hugTime).filter(Boolean);
+  return `<div class="hug-stats" id="hugStats">${line(sent, '🤗 Чиний илгээсэн')}${line(got, '💗 Чамд ирсэн')}${recent.length > 1 ? `<div class="hs-t">Сүүлийн ирсэн: ${recent.join(' · ')}</div>` : ''}</div>`;
 }
 // Надад ирсэн шинэ тэврэлт
 function checkHugs() {
@@ -1284,6 +1301,7 @@ function checkHugs() {
     if (!seen && got.length > 3) return;                          // анх удаа: хуучин тэврэлтүүдийг дахин харуулахгүй
     hugAnim(); const o = qOther(w), n = got.length - seen;
     modal(`<div class="tk-ico">🤗</div><h3>${esc(QN[o])} чамайг тэвэрлээ!</h3><p class="tk-p">${n > 1 ? `${n} тэврэлт ирсэн байна 💗` : 'Хол байгаа ч сэтгэл ойрхон 💗'}</p>
+      <p class="tk-p" style="font-size:12px;margin-top:-4px">🕒 ${got.slice(-Math.min(n, 3)).reverse().map(hugTime).join(' · ')}</p>
       <button class="btn block" data-close>🤗 Баярлалаа</button>`);
   }
 }
