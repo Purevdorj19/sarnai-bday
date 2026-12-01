@@ -150,6 +150,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .box.letter{background:linear-gradient(#fff7f0,#ffe9f0)}.box.letter .txt{white-space:pre-wrap;font-family:'Caveat',cursive;font-size:26px;line-height:1.35;color:#5a2b40;margin:0}
 .lvl{height:12px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:10px 0}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34d,#e8578a);transition:width .1s}
 .iam .seg button{font-size:13px}
+.note.view{background:var(--bg2);border-radius:12px;padding:10px 12px;color:var(--rose)}
+#opts button:disabled,#opts input:disabled{opacity:.55;cursor:default}
 /* ---- Утас: хэвтээ дэлгэц */
 /* Утас: товч, жойстикийн хэмжээ (дүр тохируулах дэлгэцээс сонгоно) */
 :root{--rb:68px;--joy:176px}
@@ -500,7 +502,26 @@ const ready = Promise.race([
     await Promise.all([...allPhotos.map(loadTex), ...['girl1', 'boy1', 'hairLong', 'brunette', 'guy2'].map((k) => loadGLB(SRC[k])), loadAnims('F'), loadAnims('M')]); })().catch((e) => console.error(e)),
   sleep(35000),
 ]);
-ready.then(() => { setTimeout(() => { $('#loading').classList.add('fade'); showSetup(); if (/[?&]enter/.test(location.search)) { history.replaceState(null, '', location.pathname + (PREVIEW_Q ? '?preview' : '')); $('#enterBtn').click(); } }, 400); });
+/* ---------- Дүрийн тохиргоог cloud-оор хуваалцах: хүн бүр өөрийнхөө дүрийг тохируулж, нөгөө нь шууд харна */
+const LOOK_ID = (k) => '_mu_look_' + k;
+const ownSaved = () => { try { return !!localStorage.getItem('museum_' + myKey + '3'); } catch (e) { return false; } };
+let lookPutT = 0;
+function lookPut() { clearTimeout(lookPutT); lookPutT = setTimeout(() => { fsSet(LOOK_ID(myKey), { look: looks[myKey], at: Date.now() }).catch(() => {}); }, 600); }
+let lastOtherLook = '';
+async function pullLooks(includeOwn) {
+  if (!FSB) return false; let changed = false;
+  const oth = myKey === 'me' ? 'you' : 'me';
+  try { const d = await fsGet(LOOK_ID(oth)); if (d && d.look) { const j = JSON.stringify(d.look); if (j !== lastOtherLook) { lastOtherLook = j; looks[oth] = Object.assign({}, DEF[oth], d.look); fixLook(looks[oth], oth); save(oth + '3', looks[oth]); changed = true; } } } catch (e) {}
+  if (includeOwn && !ownSaved()) { try { const d = await fsGet(LOOK_ID(myKey)); if (d && d.look) { looks[myKey] = Object.assign({}, DEF[myKey], d.look); fixLook(looks[myKey], myKey); save(myKey + '3', looks[myKey]); changed = true; } } catch (e) {} }
+  return changed;
+}
+const lookPull0 = Promise.resolve().then(() => Promise.race([pullLooks(true), sleep(3500)]));   // модуль бүрэн ачаалсны дараа
+setInterval(async () => {   // тохируулах дэлгэц эсвэл музейд байхад нөгөөгийн дүрийг шинэчилнэ
+  if (document.hidden) return; const ch = await pullLooks(false); if (!ch) return;
+  if (!$('#setup').classList.contains('hidden')) { drawTabs(); drawOpts(); if (editing !== myKey) rebuildPreview(); }
+  else if (game && game.run && typeof rebuildOther === 'function') rebuildOther();
+}, 8000);
+ready.then(() => lookPull0).then(() => { setTimeout(() => { $('#loading').classList.add('fade'); showSetup(); if (/[?&]enter/.test(location.search)) { history.replaceState(null, '', location.pathname + (PREVIEW_Q ? '?preview' : '')); $('#enterBtn').click(); } }, 400); });
 const PREVIEW_Q = /[?&]preview/.test(location.search);
 
 /* ===================================================== ТОХИРУУЛАХ ДЭЛГЭЦ */
@@ -552,13 +573,17 @@ function drawOpts() {
     <div class="opt"><label>Өмд</label>${sw('bottom', CLOTH, 1)}</div>
     <div class="opt"><label>Нүдний шил</label>${seg('glasses', [[0, 'Үгүй'], [1, '👓 Тийм']])}</div>`}
     <div class="opt"><label>Өндөр</label>${seg('h', [['s', 'Намхан'], ['m', 'Дунд'], ['l', 'Өндөр']])}</div>`;
-  $('#nm').oninput = (e) => { L.name = e.target.value.trim() || DEF[editing].name; save(editing + '3', L); drawTabs(); };
+  $('#nm').oninput = (e) => { L.name = e.target.value.trim() || DEF[editing].name; save(editing + '3', L); drawTabs(); if (editing === myKey) lookPut(); };
+  if (FSB && editing !== myKey) {   // нөгөө хүний дүр: зөвхөн харах
+    $('#opts').querySelectorAll('button[data-k], input').forEach((el) => { el.disabled = true; });
+    $('#opts').insertAdjacentHTML('afterbegin', `<p class="note view">👀 Энэ бол <b>${L.name.replace(/</g, '&lt;')}</b>-ийн өөрөө тохируулсан дүр. Тэр өөрчлөхөд энд шууд шинэчлэгдэнэ.</p>`);
+  }
 }
 $('#opts').onclick = (e) => {
   const im = e.target.closest('[data-iam]'); if (im) { myKey = im.dataset.iam; save('who', myKey); editing = myKey; drawTabs(); drawOpts(); rebuildPreview(); return; }
-  const b = e.target.closest('[data-k]'); if (!b) return;
+  const b = e.target.closest('[data-k]'); if (!b || (FSB && editing !== myKey)) return;
   const L = looks[editing], k = b.dataset.k; L[k] = /^-?\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v;
-  if (k === 'sex') fixLook(L, editing); save(editing + '3', L); drawOpts(); rebuildPreview();
+  if (k === 'sex') fixLook(L, editing); save(editing + '3', L); drawOpts(); rebuildPreview(); if (editing === myKey) lookPut();
 };
 document.querySelector('.who-tabs').onclick = (e) => {
   const b = e.target.closest('[data-who]'); if (!b) return; editing = b.dataset.who;
@@ -570,7 +595,7 @@ async function goLandscape() {
   try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
 }
-$('#enterBtn').addEventListener('click', () => { document.body.classList.add('ingame'); goLandscape(); });
+$('#enterBtn').addEventListener('click', () => { document.body.classList.add('ingame'); goLandscape(); if (FSB) fsSet(LOOK_ID(myKey), { look: looks[myKey], at: Date.now() }).catch(() => {}); });
 $('#rotateSkip').onclick = () => document.body.classList.add('portraitOK');
 $('#enterBtn').onclick = async () => { const btn = $('#enterBtn'); btn.disabled = true; btn.textContent = '⏳ Ачаалж байна…'; await startMuseum(); pv.run = false; $('#setup').classList.add('hidden'); btn.disabled = false; btn.textContent = '🏛 Орох'; };
 $('#backBtn').onclick = () => { document.body.classList.remove('ingame'); stopShow(); closeModals(); game.run = false; ['#game', '#topHud', '#rbtns', '#joy', '#hint', '#chatBar'].forEach((s) => $(s).classList.add('hidden')); $('#card').classList.remove('show'); showSetup(); };
