@@ -431,7 +431,7 @@ function animate(ch, dt) {
   }
   u.model.position.y = -u.hipDrop * k;
 }
-window.__animate = (c, d) => animate(c, d);
+window.__animate = (c, d) => animate(c, d); window.__pose = (a, b, t) => poseArms(a, b, t);
 // Толгой дээрх нэр (• Нэр)
 function nameTag(text, color) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 128;
@@ -887,6 +887,7 @@ function bonesOf(ch) {
   const u = ch.userData, m = u.model;
   return u.arms || (u.arms = { la: m.getObjectByName('LeftArm'), lf: m.getObjectByName('LeftForeArm'), lh: m.getObjectByName('LeftHand'), ra: m.getObjectByName('RightArm'), rf: m.getObjectByName('RightForeArm'), rh: m.getObjectByName('RightHand'), ls: m.getObjectByName('LeftShoulder'), rs: m.getObjectByName('RightShoulder') });
 }
+let WAVE_TWIST = 1.5; window.__wt = (v) => { WAVE_TWIST = v; };
 function poseArms(ch, partner, now) {
   const u = ch.userData, m = u.model, P = u.pose; if (!m) return;
   const bones = bonesOf(ch);
@@ -900,7 +901,15 @@ function poseArms(ch, partner, now) {
   if (k < .01 || !K) return;
   m.updateMatrixWorld(true);
   const s = u.s;
-  if (K === 'wave') { const t = now / 1000; aim(bones.ra, bones.rf, localDir(ch, -.45, .85, .15), k); aim(bones.rf, bones.rh, localDir(ch, -.15 + Math.sin(t * 9) * .35, 1, .25), k); }
+  if (K === 'wave') {
+    // Тохой мөрний өндөрт хажуу тийш, шуу босоо, алгаа урагш харуулж бугуйгаар зүүн-баруун даллана
+    const t = now / 1000, sw = Math.sin(t * 7.5) * .1, sh = bones.ra.getWorldPosition(new THREE.Vector3());
+    const tgt = sh.clone().add(localDir(ch, -1, 0, 0).multiplyScalar((.2 + sw) * s)).add(localDir(ch, 0, 0, 1).multiplyScalar(.1 * s)).add(new THREE.Vector3(0, .3 * s, 0));
+    const pole = sh.clone().add(localDir(ch, -1, 0, 0).multiplyScalar(.5)).add(new THREE.Vector3(0, -.3, 0)).add(localDir(ch, 0, 0, -1).multiplyScalar(.1));
+    ik(bones.ra, bones.rf, bones.rh, tgt, pole, k);
+    if (bones.rf) { bones.rf.rotateY(WAVE_TWIST * k); bones.rf.updateMatrixWorld(true); }
+    if (bones.rh) { bones.rh.rotateZ(Math.sin(t * 7.5 + .6) * .25 * k); bones.rh.updateMatrixWorld(true); }
+  }
   else if (K === 'hug' && partner) {
     // Эмэгтэй нь хүзүү/мөрөөр, эрэгтэй нь бэлхүүсээр тэврэнэ
     const ps = partner.userData.s, high = (looks[u.key] || {}).sex === 'F' || ((looks[u.key] || {}).sex === (looks[partner.userData.key] || {}).sex && u.key === myKey);
@@ -1282,6 +1291,9 @@ function loop(now) {
     if (g.mode === 'walk') { if (spd > .25) me.userData.mode = 'walk'; else if (spd < .12) me.userData.mode = 'idle'; }
     me.userData.walkSpeed = THREE.MathUtils.clamp(spd / me.userData.nat, .5, 1.3);
   } else vel.set(0, 0, 0);
+  // Даллахдаа камер (чамайг) руу эргэж харна
+  { const tp = performance.now(); [me, ...(net.online ? [] : [you])].forEach((c) => { const P = c.userData.pose; if (P && P.k === 'wave' && tp < P.until && c.userData.mode !== 'walk' && g.mode !== 'sit')
+      c.rotation.y = angLerp(c.rotation.y, Math.atan2(g.cam.position.x - c.position.x, g.cam.position.z - c.position.z), 1 - Math.exp(-dt * 6)); }); }
   // Тэврэлт: бие биеэ харж ойртоно
   const hugging = g.hugT && now < g.hugT.until;
   if (hugging) {
