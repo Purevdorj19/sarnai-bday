@@ -761,7 +761,7 @@ async function startMuseum() {
   const size = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
   size(); addEventListener('resize', size);
   setupControls(r.domElement); setupUI(); updateHeartsUI(); netStart(); notesRefresh();
-  showHint(matchMedia('(pointer:coarse)').matches ? '👈 Жойстикоор алх · 👉 чирж эргэ' : 'WASD / сум товчоор алх · хулганаар чирж эргэ');
+  showHint(matchMedia('(pointer:coarse)').matches ? '👈 Жойстикоор алх · 👉 чирж эргэ' : 'W/S — алхах · A/D — эргэх · хулганаар чирж харах');
   setTimeout(() => { if (found.size < 5) toast('💗 Музейд 5 зүрх нуугдсан байгаа. Олоод нууц өрөөг нээгээрэй!'); }, 5000);
   loop(performance.now());
 }
@@ -1257,7 +1257,17 @@ function loop(now) {
   const me = g.me, you = g.you, typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
   // ---- Миний хөдөлгөөн
   let mx = 0, mz = 0;
-  if (!typing && !g.snap) { mx = (g.keys.d || g.keys.arrowright ? 1 : 0) - (g.keys.a || g.keys.arrowleft ? 1 : 0) + g.joy.x; mz = (g.keys.s || g.keys.arrowdown ? 1 : 0) - (g.keys.w || g.keys.arrowup ? 1 : 0) + g.joy.y; }
+  // Гар: W/S урагш-хойш, A/D зүүн-баруун тийш ЭРГЭНЭ (хажуу тийш гүйхгүй). Утсанд жойстик бүх зүг рүү.
+  let turn = 0;
+  if (!typing && !g.snap) {
+    turn = (g.keys.a || g.keys.arrowleft ? 1 : 0) - (g.keys.d || g.keys.arrowright ? 1 : 0);
+    mx = g.joy.x; mz = (g.keys.s || g.keys.arrowdown ? 1 : 0) - (g.keys.w || g.keys.arrowup ? 1 : 0) + g.joy.y;
+  }
+  g.turnV = THREE.MathUtils.damp(g.turnV || 0, turn * 1.9, 10, dt);
+  if (g.mode !== 'sit' && Math.abs(g.turnV) > .001) {
+    g.yaw += g.turnV * dt;
+    if (Math.abs(mz) < .1 && Math.abs(mx) < .1) me.rotation.y = angLerp(me.rotation.y, g.yaw + Math.PI, 1 - Math.exp(-dt * 10));   // байрандаа эргэнэ
+  }
   const mag = Math.min(1, Math.hypot(mx, mz)), WALK = 1.6;
   const vel = g.vel || (g.vel = new THREE.Vector3());
   if (mag > .12 && g.mode !== 'sit') {
@@ -1319,6 +1329,10 @@ function loop(now) {
     if (s.t > 1.2 && !s.waved) { s.waved = true; me.userData.pose = { k: 'wave', until: performance.now() + 2500 }; if (!net.online) you.userData.pose = { k: 'wave', until: performance.now() + 2500 }; }
     $('#snapCount').textContent = s.t < 3.4 ? String(Math.ceil(3.4 - s.t)) : '';
     g.cam.position.lerp(cpos, Math.min(1, dt * 4)); g.cam.lookAt(mid.x, 1.3, mid.z);
+  }
+  if (g.mode !== 'sit') {
+    if (walkable(me.position.x, me.position.z)) (g.okMe || (g.okMe = new THREE.Vector3())).copy(me.position); else if (g.okMe) me.position.copy(g.okMe);
+    if (!net.online && you.userData.mode !== 'sit') { if (walkable(you.position.x, you.position.z)) (g.okYou || (g.okYou = new THREE.Vector3())).copy(you.position); else if (g.okYou) you.position.copy(g.okYou); }
   }
   animate(me, dt); animate(you, dt);
   const nowP = performance.now(); poseArms(me, you, nowP); poseArms(you, me, nowP);
