@@ -1009,7 +1009,15 @@ function startShow() {
 }
 window.__skip = (k) => { if (show) { show.i = show.steps.findIndex((x) => x.k === k); show.t = 0; } };
 function stopShow() { if (show) { show = null; idleScreen(); } $('#endMsg').classList.remove('show'); }
-function cover(x, img, a) { const Wd = 1280, Ht = 720, k = Math.max(Wd / img.width, Ht / img.height), w = img.width * k, h = img.height * k; x.globalAlpha = a; x.drawImage(img, (Wd - w) / 2, (Ht - h) / 2, w, h); x.globalAlpha = 1; }
+// Зургийг тайрахгүй бүтнээр нь (contain) харуулж, ард нь бүдгэрүүлсэн хувилбарыг дэвсгэр болгоно
+function cover(x, img, a) {
+  const Wd = 1280, Ht = 720, kc = Math.max(Wd / img.width, Ht / img.height), kf = Math.min(Wd / img.width, (Ht - 40) / img.height);
+  x.globalAlpha = a;
+  x.save(); try { x.filter = 'blur(28px) brightness(.55)'; } catch (e) {} x.drawImage(img, (Wd - img.width * kc) / 2, (Ht - img.height * kc) / 2, img.width * kc, img.height * kc); x.restore();
+  if (!('filter' in x) || x.filter === 'none') { x.fillStyle = 'rgba(20,10,16,.55)'; x.fillRect(0, 0, Wd, Ht); }
+  const w = img.width * kf, h = img.height * kf; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 30; x.drawImage(img, (Wd - w) / 2, (Ht - h) / 2 - 10, w, h); x.shadowBlur = 0;
+  x.globalAlpha = 1;
+}
 function wrapText(x, text, maxW) { const out = []; text.split('\n').forEach((para) => { if (!para) { out.push(''); return; } let line = ''; para.split(' ').forEach((w) => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); out.push(line); }); return out; }
 function drawShow(dt) {
   if (!show) return; const st = show.steps[show.i]; show.t += dt; const x = game.scrCtx, Wd = 1280, Ht = 720;
