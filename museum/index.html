@@ -151,24 +151,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lvl{height:12px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:10px 0}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34d,#e8578a);transition:width .1s}
 .iam .seg button{font-size:13px}
 /* ---- Утас: хэвтээ дэлгэц */
-/* Утас/таблет: товч, жойстикийг дэлгэцийн хэмжээнд харьцуулж (vmin) тогтооно — ямар ч утсан дээр ижил харагдана */
-@media (pointer:coarse){
-  #joy{width:31vmin;height:31vmin}#joy i{width:13vmin;height:13vmin;margin:-6.5vmin 0 0 -6.5vmin}
-  .rb{width:11.8vmin;height:11.8vmin;font-size:5.2vmin}.rbtns,.rbtns .icons{gap:1.8vmin}
-  .pill{padding:1.6vmin 3vmin;font-size:3.4vmin}.pill.ic{padding:1.6vmin 2.6vmin;font-size:3.9vmin}
-  .act{padding:2.3vmin 3.8vmin;font-size:3.4vmin}
-}
 #rotate{position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 50% 40%,#fff,#ffe3ec 75%);display:none;place-items:center;text-align:center;padding:24px;color:var(--rose)}
 #rotate .phone{font-size:84px;display:inline-block;animation:rot 2.2s ease-in-out infinite}
 @keyframes rot{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 #rotate p{font-size:22px;font-weight:900;margin:14px 0 6px}#rotate small{color:var(--muted);font-weight:700}
 #rotate button{margin-top:22px;border:0;background:none;color:var(--muted);font-weight:800;text-decoration:underline;font-size:13px}
 @media (pointer:coarse) and (orientation:portrait){body.ingame:not(.portraitOK) #rotate{display:grid}}
-@media (pointer:coarse) and (orientation:landscape), (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px){
   .top{top:calc(6px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}
-  .rbtns{right:calc(12px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}
-  .rbtns .icons{display:grid;grid-template-columns:repeat(2,auto);direction:rtl}
-  #joy{left:calc(20px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}
+  .pill{padding:6px 11px;font-size:13px}
+  .rbtns{right:calc(10px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));gap:6px}
+  .rbtns .icons{gap:6px}.rb{width:42px;height:42px;font-size:19px}.act{padding:9px 14px;font-size:13px}
+  #joy{left:calc(18px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:112px;height:112px}#joy i{width:48px;height:48px;margin:-24px 0 0 -24px}
   #card{bottom:calc(10px + env(safe-area-inset-bottom));top:auto;padding:6px 16px;max-width:46vw}#card b{font-size:22px}#card small{font-size:11px}
   #chatLog{top:calc(48px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
   #toasts{top:calc(46px + env(safe-area-inset-top))}
@@ -574,6 +568,8 @@ $('#backBtn').onclick = () => { document.body.classList.remove('ingame'); stopSh
 /* ===================================================== МУЗЕЙ */
 const W = 8, H = 4.4, Z0 = 6, STEP = 4.6, SR = 7, BR = 7, D = .8, DH = 2.6;   // SR: нууц өрөөний урт, BR: төрсөн өдрийн өрөөний өргөн
 let ZEND = -40, BENCH_Z = -34, ZB = -30, FIRST_Z = Z0 - 7, LAST_Z = -20;
+// Утсанд хөнгөн горим: олон гэрэл, сүүдэр хүнд тул утсан дээр орлуулж зурна (?hq бол бүрэн чанар)
+const LOW = /[?&]lite/.test(location.search);
 let game = null;
 const PREVIEW = /[?&]preview/.test(location.search);
 const BDAY = new Date(M.birthday || '2026-12-24T00:00:00+08:00');
@@ -608,6 +604,19 @@ function textPlane(lines, w, h, opt = {}) {
   lines.forEach((l, i) => { x.fillStyle = l.c || opt.color || '#4b2638'; x.font = l.f; x.fillText(l.t, c.width / 2, (i + .5) * c.height / lines.length + (l.dy || 0)); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: opt.double ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false }));
+}
+// Хөнгөн горимд: гэрлийн оронд зурсан туяа, сүүдрийн оронд бүдэг толбо
+let _glowM = null, _blobM = null;
+function spotGlowMat() {
+  if (_glowM) return _glowM; const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 40, 4, 64, 110, 120); g.addColorStop(0, 'rgba(255,240,215,.55)'); g.addColorStop(.5, 'rgba(255,235,205,.18)'); g.addColorStop(1, 'rgba(255,235,205,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 256); const t = new THREE.CanvasTexture(c);
+  return (_glowM = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+}
+function blobShadow() {
+  if (!_blobM) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    _blobM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), _blobM); m.rotation.x = -Math.PI / 2; m.position.y = .012; return m;
 }
 // Зургийн доорх шошго: өндөр нягтралтай, урт гарчгийг 2 мөрөнд багтааж, үсгийн хэмжээг автоматаар тааруулна
 function frameLabel(date, caption) {
@@ -665,16 +674,16 @@ async function startMuseum() {
   if (matchMedia('(pointer:coarse)').matches) $('#joy').classList.remove('hidden');
   if (game) { await replaceChars(); game.run = true; last = 0; loop(performance.now()); return; }
   layout();
-  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }); r.setPixelRatio(Math.min(matchMedia('(pointer:coarse)').matches ? 1.5 : 1.75, devicePixelRatio));
-  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  const r = new THREE.WebGLRenderer({ antialias: !LOW, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(LOW ? 1.25 : (matchMedia('(pointer:coarse)').matches ? 1.5 : 1.75), devicePixelRatio));
+  r.shadowMap.enabled = !LOW; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
   $('#game').appendChild(r.domElement);
   const sc = new THREE.Scene(); sc.background = new THREE.Color('#2a2026'); sc.fog = new THREE.Fog('#2a2026', 24, 30 + (Z0 - ZEND));
   const cam = new THREE.PerspectiveCamera(62, 1, .1, 120);
   game = window.__museum = { r, sc, cam, run: true, yaw: 0, pitch: .28, frames: [], pics: [], keys: {}, joy: { x: 0, y: 0 }, t: 0, mode: 'walk', hearts: [], hold: false, act: '', actT: 0, msg: '', msgT: 0 };
 
   // Гэрэлтүүлэг
-  sc.add(new THREE.HemisphereLight('#fff6f0', '#8a7680', 1.5)); sc.add(new THREE.AmbientLight('#ffffff', .55));
-  const sun = new THREE.DirectionalLight('#fff3ea', 1.1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  sc.add(new THREE.HemisphereLight('#fff6f0', '#8a7680', LOW ? 1.8 : 1.5)); sc.add(new THREE.AmbientLight('#ffffff', LOW ? .7 : .55));
+  const sun = new THREE.DirectionalLight('#fff3ea', 1.1); sun.castShadow = !LOW; sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); sun.shadow.bias = -.0005; sun.shadow.radius = 4; sc.add(sun); sc.add(sun.target); game.sun = sun;
 
   // Шал, тааз (коридор + 2 өрөө)
@@ -704,7 +713,7 @@ async function startMuseum() {
   // Таазны гэрэл
   const lampM = new THREE.MeshBasicMaterial({ color: '#fff4dc' });
   const lamp = (x, z, i = 3, col = '#ffe9cf') => { const l = new THREE.Mesh(new THREE.CircleGeometry(.35, 20), lampM); l.rotation.x = Math.PI / 2; l.position.set(x, H - .01, z); sc.add(l);
-    const pl = new THREE.PointLight(col, i, 9, 1.6); pl.position.set(x, H - .3, z); sc.add(pl); return pl; };
+    if (LOW) return null; const pl = new THREE.PointLight(col, i, 9, 1.6); pl.position.set(x, H - .3, z); sc.add(pl); return pl; };
   for (let z = Z0 - 3; z > ZEND + 2; z -= 9) lamp(0, z, 4);
   lamp(0, Z0 + SR / 2, 4, '#ffc2d8'); lamp(W / 2 + BR / 2, ZB, 4, '#ffe2b0');
 
@@ -722,8 +731,9 @@ async function startMuseum() {
     pic.position.z = .09; pic.userData.idx = i; g.add(pic); game.pics.push(pic);
     const lab = frameLabel(p.date, p.caption);
     lab.position.set(0, -ph / 2 - .4, .03); g.add(lab);
-    const sp = new THREE.SpotLight('#fff2e0', 14, 6, .55, .7, 1.4);
-    sp.position.set(side * (W / 2 - 1.6), H - .15, z); sp.target.position.set(side * (W / 2), 2.15, z); sc.add(sp); sc.add(sp.target);
+    if (!LOW) { const sp = new THREE.SpotLight('#fff2e0', 14, 6, .55, .7, 1.4);
+      sp.position.set(side * (W / 2 - 1.6), H - .15, z); sp.target.position.set(side * (W / 2), 2.15, z); sc.add(sp); sc.add(sp.target); }
+    else { const gl = new THREE.Mesh(new THREE.PlaneGeometry(pw + 1.6, 3.2), spotGlowMat()); gl.position.set(0, .35, .005); g.add(gl); }
     game.frames.push({ x: side * (W / 2 - 1.2), z, p, i, g, ph });
     // эсрэг талын хананд улирлын цонх
     const wz = z, ws = -side, win = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.75), new THREE.MeshBasicMaterial({ map: seasonCanvas[sea].t, toneMapped: false }));
@@ -742,7 +752,7 @@ async function startMuseum() {
   game.scrTex = new THREE.CanvasTexture(sc2); game.scrTex.colorSpace = THREE.SRGBColorSpace;
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 3.26), new THREE.MeshBasicMaterial({ map: game.scrTex, toneMapped: false })); scr.position.set(0, 2.55, ZEND + .1); sc.add(scr);
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(6.05, 3.5, .1), new THREE.MeshStandardMaterial({ color: '#1e1a1d', roughness: .3 })); bezel.position.set(0, 2.55, ZEND + .04); sc.add(bezel);
-  const glow = new THREE.PointLight('#ffd6e4', 4, 8, 1.5); glow.position.set(0, 2.2, ZEND + 1.2); sc.add(glow);
+  if (!LOW) { const glow = new THREE.PointLight('#ffd6e4', 4, 8, 1.5); glow.position.set(0, 2.2, ZEND + 1.2); sc.add(glow); }
   idleScreen();
   // Вандан
   const wood = new THREE.MeshStandardMaterial({ color: '#b07a52', roughness: .6 }), iron = new THREE.MeshStandardMaterial({ color: '#3b2f33', roughness: .5, metalness: .4 });
@@ -767,7 +777,7 @@ async function startMuseum() {
   game.sDoor.position.set(0, 0, Z0); sc.add(game.sDoor);
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 1, 24), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .4 })); ped.position.set(0, .5, Z0 + SR - 2.2); ped.castShadow = true; sc.add(ped);
   game.bigHeart = new THREE.Mesh(heartGeo(1), heartMat); game.bigHeart.position.set(0, 1.75, Z0 + SR - 2.2); sc.add(game.bigHeart);
-  const shl = new THREE.PointLight('#ff6fa0', 6, 7, 1.5); shl.position.set(0, 2.2, Z0 + SR - 1.6); sc.add(shl);
+  if (!LOW) { const shl = new THREE.PointLight('#ff6fa0', 6, 7, 1.5); shl.position.set(0, 2.2, Z0 + SR - 1.6); sc.add(shl); }
   const sTitle = textPlane([{ t: M.secretTitle || 'Зөвхөн чамд 💌', f: '700 110px Caveat, cursive', c: '#c23d6e' }], 3.4, .8, { bg: '#fff0f5' }); sTitle.position.set(0, 3.2, Z0 + SR - .02); sTitle.rotation.y = Math.PI; sc.add(sTitle);
   for (let k = 0; k < 14; k++) { const m = new THREE.Mesh(heartGeo(.18 + Math.random() * .12), heartMat); m.position.set((Math.random() - .5) * 5.4, 1.2 + Math.random() * 2.6, Z0 + 1 + Math.random() * (SR - 1.5)); m.rotation.y = Math.random() * 6; m.userData.f = Math.random() * 6; sc.add(m); (game.floaty = game.floaty || []).push(m); }
 
@@ -784,7 +794,7 @@ async function startMuseum() {
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, cx = TX + Math.cos(a) * .18, cz = ZB + Math.sin(a) * .18;
     const cd = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .16, 8), new THREE.MeshStandardMaterial({ color: ['#ff8fb3', '#7fa7d9', '#ffd34d'][k % 3] })); cd.position.set(cx, 1.43, cz); sc.add(cd);
     const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); f.scale.set(.07, .14, 1); f.position.set(cx, 1.57, cz); sc.add(f); game.flames.push(f); }
-  game.cakeLight = new THREE.PointLight('#ffb347', 3, 4, 2); game.cakeLight.position.set(TX, 1.8, ZB); sc.add(game.cakeLight);
+  game.cakeLight = LOW ? { intensity: 0 } : new THREE.PointLight('#ffb347', 3, 4, 2); if (!LOW) { game.cakeLight.position.set(TX, 1.8, ZB); sc.add(game.cakeLight); }
   game.balloons = [];
   for (let k = 0; k < 9; k++) { const col = ['#ff8fb3', '#ffd34d', '#7fa7d9', '#9b7fe0', '#7fc8a9'][k % 5];
     const b = new THREE.Mesh(new THREE.SphereGeometry(.26, 18, 14), new THREE.MeshStandardMaterial({ color: col, roughness: .25, metalness: .1 })); b.scale.y = 1.2;
@@ -810,14 +820,14 @@ async function addChars() {
   [g.me, g.you] = await Promise.all([makeChar(looks[myKey], myKey), makeChar(looks[otherKey()], otherKey())]);
   g.me.position.set(myKey === 'me' ? -.5 : .5, 0, Z0 - 4.5); g.you.position.set(myKey === 'me' ? .6 : -.6, 0, Z0 - 3.5);
   g.me.rotation.y = g.you.rotation.y = Math.PI;
-  [[g.me, myKey], [g.you, otherKey()]].forEach(([c, k]) => { c.userData.key = k; const t = nameTag(c.userData.name, TAGCOL[k]); t.position.y = 1.97 * c.userData.s; c.add(t); c.userData.tag = t; g.sc.add(c); });
+  [[g.me, myKey], [g.you, otherKey()]].forEach(([c, k]) => { if (LOW) c.add(blobShadow()); c.userData.key = k; const t = nameTag(c.userData.name, TAGCOL[k]); t.position.y = 1.97 * c.userData.s; c.add(t); c.userData.tag = t; g.sc.add(c); });
 }
 async function replaceChars() { const g = game, a = g.me.position.clone(), b = g.you.position.clone(), ry = g.me.rotation.y; g.sc.remove(g.me); g.sc.remove(g.you); await addChars(); g.me.position.copy(a); g.you.position.copy(b); g.me.rotation.y = ry; state('walk'); }
 async function rebuildOther() {
   const g = game; if (!g || g.rebuilding) return; g.rebuilding = true;
   const c = await makeChar(looks[otherKey()], otherKey()).catch(() => null); g.rebuilding = false; if (!c) return;
   c.position.copy(g.you.position); c.rotation.y = g.you.rotation.y; c.userData.key = otherKey();
-  const t = nameTag(c.userData.name, TAGCOL[otherKey()]); t.position.y = 1.97 * c.userData.s; c.add(t); c.userData.tag = t;
+  if (LOW) c.add(blobShadow()); const t = nameTag(c.userData.name, TAGCOL[otherKey()]); t.position.y = 1.97 * c.userData.s; c.add(t); c.userData.tag = t;
   g.sc.remove(g.you); g.you = c; g.sc.add(c);
 }
 
@@ -1413,7 +1423,7 @@ function loop(now) {
   (g.floaty || []).forEach((m) => { m.rotation.y += dt; m.position.y += Math.sin(g.t + m.userData.f) * .002; });
   g.balloons.forEach((b) => { b.position.y = b.userData.y + Math.sin(g.t * 1.2 + b.userData.f) * .12; });
   if (!g.blown) g.flames.forEach((f, i) => { f.scale.y = .14 * (1 + Math.sin(g.t * 17 + i * 2) * .12); }); if (!g.blown) g.cakeLight.intensity = 3 + Math.sin(g.t * 13) * .4;
-  if ((g.seaT = (g.seaT || 0) + dt) > .06) { g.seaT = 0; drawSeasons(g.t); }
+  if ((g.seaT = (g.seaT || 0) + dt) > (LOW ? .14 : .06)) { g.seaT = 0; drawSeasons(g.t); }
   // ---- Ойролцоо юу байна (контекст товч)
   let near = null, nd = 3.3;
   if (g.mode !== 'sit') g.frames.forEach((f) => { const d = Math.hypot(f.x - me.position.x, f.z - me.position.z); if (d < nd) { nd = d; near = f; } });
