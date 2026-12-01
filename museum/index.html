@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffe3ec">
-<title>Бидний музей 🏛</title>
+<title>Дурсамжийн музей 🏛</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
@@ -195,12 +195,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 </head>
 <body>
 <!-- Ачаалах -->
-<section id="lockScreen" class="screen hidden"><div class="ld"><div class="heart" style="animation:none">🔒</div><p>Бидний музей</p><p id="lockMsg" style="color:#9a6b80;font-size:15px;max-width:280px;margin:6px auto 16px">Одоохондоо цоожтой. Удахгүй нээгдэнэ 💗</p><a href="../" style="display:inline-block;background:linear-gradient(135deg,#ff8fb3,#e8578a);color:#fff;font-weight:900;text-decoration:none;border-radius:99px;padding:12px 22px">⬅ Буцах</a></div></section>
+<section id="lockScreen" class="screen hidden"><div class="ld"><div class="heart" style="animation:none">🔒</div><p>Дурсамжийн музей</p><p id="lockMsg" style="color:#9a6b80;font-size:15px;max-width:280px;margin:6px auto 16px">Одоохондоо цоожтой. Удахгүй нээгдэнэ 💗</p><a href="../" style="display:inline-block;background:linear-gradient(135deg,#ff8fb3,#e8578a);color:#fff;font-weight:900;text-decoration:none;border-radius:99px;padding:12px 22px">⬅ Буцах</a></div></section>
 <section id="loading" class="screen"><div class="ld"><div class="heart">💗</div><p>Музей бэлдэж байна…</p><div class="bar"><i id="ldBar"></i></div></div></section>
 
 <!-- Дүр тохируулах -->
 <section id="setup" class="screen hidden">
-  <h1 id="title">Бидний музей</h1>
+  <h1 id="title">Дурсамжийн музей</h1>
   <p class="sub">Дүрээ тохируулаад музей руу орцгооё 🏛</p>
   <div class="stage" id="stage"><span id="zoomHint" class="zh">🔍 Нүүрийг ойроос харах бол дар</span></div>
   <div class="who-tabs"><button data-who="me" class="on">🙋 Би</button><button data-who="you">💗 Чи</button></div>
@@ -305,8 +305,8 @@ const M = window.MUSEUM || {};
 const $ = (s) => document.querySelector(s);
 const save = (k, v) => { try { localStorage.setItem('museum_' + k, JSON.stringify(v)); } catch (e) {} };
 const load = (k, d) => { try { const v = localStorage.getItem('museum_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-$('#title').textContent = M.title || 'Бидний музей';
-document.title = (M.title || 'Бидний музей') + ' 🏛';
+$('#title').textContent = M.title || 'Дурсамжийн музей';
+document.title = (M.title || 'Дурсамжийн музей') + ' 🏛';
 
 /* ---------- Сарнайн сайт дотор: эрх шалгах (зөвхөн Пүрэвдорж, эсвэл museumOpen: true үед Сарнай) */
 const GIFT_WHO = (() => { try { return localStorage.getItem('gift_who'); } catch (e) { return null; } })();
@@ -452,7 +452,7 @@ function animate(ch, dt) {
   let dr = ((ry - u.pry + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; u.pry = ry;
   const walking = u.cur === 'walk' ? 1 : 0;
   u.angV = THREE.MathUtils.damp(u.angV || 0, dt > 0 ? dr / dt : 0, 8, dt);
-  u.model.rotation.z = THREE.MathUtils.damp(u.model.rotation.z, -THREE.MathUtils.clamp(u.angV * .045, -.09, .09) * walking, 8, dt);
+  u.model.rotation.z = THREE.MathUtils.damp(u.model.rotation.z, -THREE.MathUtils.clamp(u.angV * .045, -.09, .09) * walking + (u.leanExtra || 0), 6, dt);
   u.model.rotation.x = THREE.MathUtils.damp(u.model.rotation.x, walking * .035 * Math.min(1.3, u.walkSpeed), 5, dt);
   u.sitK = THREE.MathUtils.damp(u.sitK, u.mode === 'sit' ? 1 : 0, 7, dt);
   const k = u.sitK, B = u.bones;
@@ -974,6 +974,23 @@ function poseArms(ch, partner, now) {
     ik(bones.la, bones.lf, bones.lh, tL, wpt(ch, .55, (high ? 1.0 : .9) * s, .1), k);
     ik(bones.ra, bones.rf, bones.rh, tR, wpt(ch, -.55, (high ? 1.0 : .9) * s, .1), k);
   }
+  else if ((K === 'photoM' || K === 'photoF') && partner) {
+    const ps = partner.userData.s, inv = ch.quaternion.clone().invert();
+    _b.copy(partner.position).sub(ch.position).applyQuaternion(inv); const sd = _b.x >= 0 ? 1 : -1;       // нөгөө хүн аль талд байна (+1 = зүүн)
+    const up = sd > 0 ? bones.la : bones.ra, fo = sd > 0 ? bones.lf : bones.rf, ha = sd > 0 ? bones.lh : bones.rh;
+    if (K === 'photoM') {
+      // Бэлхүүсээр нь тэврэнэ: гар нь түүний цаад талын бэлхүүс дээр
+      const pinv = partner.quaternion.clone().invert(); const away = new THREE.Vector3().copy(partner.position).sub(ch.position).applyQuaternion(pinv); const asd = away.x >= 0 ? 1 : -1;
+      const tgt = wpt(partner, asd * .12, 1.0 * ps, -.07);
+      ik(up, fo, ha, tgt, wpt(ch, sd * .3, .95 * s, -.3), k);
+    } else {
+      // Нэг гараа түүний цээжин дээр, нөгөө гараа ташаан дээрээ — түүн рүү налж зогсоно
+      const ms = ps, chest = wpt(partner, 0, 1.27 * ms, .13); chest.addScaledVector(new THREE.Vector3().copy(ch.position).sub(partner.position).setY(0).normalize(), .06);
+      ik(up, fo, ha, chest, wpt(ch, sd * .1, .75 * s, .05), k);
+      const oup = sd > 0 ? bones.ra : bones.la, ofo = sd > 0 ? bones.rf : bones.lf, oha = sd > 0 ? bones.rh : bones.lh;
+      ik(oup, ofo, oha, wpt(ch, -sd * .19, .97 * s, .02), wpt(ch, -sd * .55, 1.15 * s, -.12), k);
+    }
+  }
   else if (K === 'hold' && partner) {
     // Гарнаас хөтлөх: хоёр мөрний дунд, ташааны өндөрт гар нийлнэ
     _a.copy(partner.position).sub(ch.position).applyQuaternion(ch.quaternion.clone().invert()); const side = _a.x >= 0 ? 1 : -1;
@@ -1014,7 +1031,7 @@ function standUp() {
 /* ---------- Дэлгэц: слайдшоу → захидал → төгсгөл */
 function idleScreen() {
   const x = game.scrCtx, Wd = 1280, Ht = 720; const gr = x.createLinearGradient(0, 0, Wd, Ht); gr.addColorStop(0, '#3a1f33'); gr.addColorStop(1, '#7a2d55');
-  x.fillStyle = gr; x.fillRect(0, 0, Wd, Ht); x.textAlign = 'center'; x.fillStyle = '#ffd6e4'; x.font = '700 120px Caveat, cursive'; x.fillText(M.title || 'Бидний музей', Wd / 2, 330);
+  x.fillStyle = gr; x.fillRect(0, 0, Wd, Ht); x.textAlign = 'center'; x.fillStyle = '#ffd6e4'; x.font = '700 120px Caveat, cursive'; x.fillText(M.title || 'Дурсамжийн музей', Wd / 2, 330);
   x.font = '800 40px Nunito, sans-serif'; x.fillStyle = '#ffffff'; x.fillText('🪑 Вандан дээр суугаад үзээрэй', Wd / 2, 430); game.scrTex.needsUpdate = true;
 }
 let show = null;
@@ -1272,23 +1289,23 @@ function startSnap() {
   // Одоогийн камер руу харсан чиглэлд хоёулаа зэрэгцэж зогсоно; зураг авах камер яг өмнө нь ирнэ
   const me = g.me, F = Math.atan2(g.cam.position.x - me.position.x, g.cam.position.z - me.position.z);
   const side = myKey === 'me' ? 1 : -1, right = new THREE.Vector3(-Math.cos(F), 0, Math.sin(F)).multiplyScalar(side);
-  let pPos = me.position.clone().addScaledVector(right, .6); if (!walkable(pPos.x, pPos.z)) { right.negate(); pPos = me.position.clone().addScaledVector(right, .6); }
+  let pPos = me.position.clone().addScaledVector(right, .36); if (!walkable(pPos.x, pPos.z)) { right.negate(); pPos = me.position.clone().addScaledVector(right, .36); }
   if (g.vel) g.vel.set(0, 0, 0);
-  g.snap = { t: 0, shot: false, F, base: me.position.clone(), pPos, mid: me.position.clone().addScaledVector(right, .3) };
+  g.snap = { t: 0, shot: false, F, base: me.position.clone(), pPos, mid: me.position.clone().addScaledVector(right, .18), turn: (new THREE.Vector3().copy(right).applyAxisAngle(new THREE.Vector3(0, 1, 0), -F).x >= 0 ? 1 : -1) * .22 };
   $('#snapCount').classList.remove('hidden');
 }
 function composePolaroid(dataUrl) {
   return new Promise((res) => { const img = new Image(); img.onload = () => {
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 900; c.height = 1080; x.fillStyle = '#fffdf9'; x.fillRect(0, 0, 900, 1080);
     const s = Math.min(img.width, img.height) * .92, sx = (img.width - s) / 2, sy = (img.height - s) / 2; x.drawImage(img, sx, sy, s, s, 45, 45, 810, 810);
-    x.fillStyle = '#4b2638'; x.font = '700 64px Caveat, cursive'; x.textAlign = 'center'; x.fillText((M.title || 'Бидний музей') + ' 💗', 450, 950);
+    x.fillStyle = '#4b2638'; x.font = '700 64px Caveat, cursive'; x.textAlign = 'center'; x.fillText((M.title || 'Дурсамжийн музей') + ' 💗', 450, 950);
     x.fillStyle = '#9a6b80'; x.font = '700 40px Caveat, cursive'; x.fillText(looks.me.name + ' & ' + looks.you.name + ' · ' + new Date().toLocaleDateString('mn-MN'), 450, 1015);
     res(c.toDataURL('image/jpeg', .92)); }; img.src = dataUrl; });
 }
 async function finishSnap(dataUrl) {
   const pol = await composePolaroid(dataUrl); $('#polImg').src = pol; $('#polDl').href = pol; $('#polDl').download = 'bidnii-muzei-' + Date.now() + '.jpg';
   $('#polShare').classList.toggle('hidden', !navigator.canShare); $('#polM').classList.remove('hidden');
-  $('#polShare').onclick = async () => { try { const b = await (await fetch(pol)).blob(); const f = new File([b], 'polaroid.jpg', { type: 'image/jpeg' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: M.title || 'Бидний музей' }); } catch (e) {} };
+  $('#polShare').onclick = async () => { try { const b = await (await fetch(pol)).blob(); const f = new File([b], 'polaroid.jpg', { type: 'image/jpeg' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: M.title || 'Дурсамжийн музей' }); } catch (e) {} };
 }
 
 /* ---------- UI холболт */
@@ -1406,13 +1423,14 @@ function loop(now) {
     const s = g.snap; s.t += dt; const F = s.F, mid = s.mid;
     const cpos = new THREE.Vector3(mid.x + Math.sin(F) * 3.0, 1.5, mid.z + Math.cos(F) * 3.0);
     const [x0, x1, z0, z1] = regionOf(me.position); cpos.x = Math.max(x0 + .3, Math.min(x1 - .3, cpos.x)); cpos.z = Math.max(z0 + .3, Math.min(z1 - .3, cpos.z));
-    me.userData.mode = 'idle'; me.rotation.y = angLerp(me.rotation.y, F, 1 - Math.exp(-dt * 7));
+    me.userData.mode = 'idle'; me.rotation.y = angLerp(me.rotation.y, F + Math.sign(s.turn) * .45, 1 - Math.exp(-dt * 7));
     if (!net.online) {   // Сарнай хажууд ирж зогсоно
       const dx = s.pPos.x - you.position.x, dz = s.pPos.z - you.position.z, d = Math.hypot(dx, dz);
       if (d > .06) { const st = Math.min(d, 1.6 * dt); you.position.x += dx / d * st; you.position.z += dz / d * st; you.userData.mode = 'walk'; you.userData.walkSpeed = 1; you.rotation.y = angLerp(you.rotation.y, d > .3 ? Math.atan2(dx, dz) : F, 1 - Math.exp(-dt * 8)); }
-      else { you.userData.mode = 'idle'; you.rotation.y = angLerp(you.rotation.y, F, 1 - Math.exp(-dt * 7)); }
+      else { you.userData.mode = 'idle'; you.rotation.y = angLerp(you.rotation.y, F - Math.sign(s.turn) * 1.15, 1 - Math.exp(-dt * 7)); s.ready = true; }
     } else you.rotation.y = you.rotation.y;
-    if (s.t > 1.4 && !s.waved) { s.waved = true; me.userData.pose = { k: 'wave', until: performance.now() + 2600 }; if (!net.online) you.userData.pose = { k: 'wave', until: performance.now() + 2600 }; }
+    if ((s.ready || net.online || s.t > 2) && !s.posed) { s.posed = true; const T = performance.now() + 6000;
+      [me, you].forEach((c) => { if (net.online && c === you) return; c.userData.pose = { k: 'hug', until: T }; }); }
     $('#snapCount').textContent = s.t < 3.6 ? String(Math.ceil(3.6 - s.t)) : '';
     g.cam.position.lerp(cpos, Math.min(1, dt * 4)); g.cam.lookAt(mid.x, 1.2, mid.z);
   }
@@ -1457,7 +1475,7 @@ function loop(now) {
   setCtx(ctx, lbl);
   drawShow(dt);
   g.r.render(g.sc, cam);
-  if (g.snap && g.snap.t >= 3.6 && !g.snap.shot) { g.snap.shot = true; const url = g.r.domElement.toDataURL('image/jpeg', .92); $('#flash').classList.remove('hidden'); setTimeout(() => $('#flash').classList.add('hidden'), 450); $('#snapCount').classList.add('hidden'); g.snap = null; finishSnap(url); }
+  if (g.snap && g.snap.t >= 3.6 && !g.snap.shot) { g.snap.shot = true; const url = g.r.domElement.toDataURL('image/jpeg', .92); $('#flash').classList.remove('hidden'); setTimeout(() => $('#flash').classList.add('hidden'), 450); $('#snapCount').classList.add('hidden'); g.snap = null; [g.me, g.you].forEach((c) => { c.userData.leanExtra = 0; if (c.userData.pose && /photo|hug/.test(c.userData.pose.k)) c.userData.pose.until = performance.now() + 900; }); finishSnap(url); }
 }
 
 /* ---------- Хөгжим */
