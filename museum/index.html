@@ -313,9 +313,11 @@ const GIFT_WHO = (() => { try { return localStorage.getItem('gift_who'); } catch
 if (M.guard) {
   await new Promise((r) => { const sc = document.createElement('script'); sc.src = M.guard + '?v=' + Date.now(); sc.onload = sc.onerror = r; document.head.appendChild(sc); });
   const G = window.GIFT || {};
-  if (!(GIFT_WHO === 'p' || (GIFT_WHO === 's' && G.museumOpen))) {
+  const openAt = G.museumOpenAt ? new Date(G.museumOpenAt).getTime() : 0;
+  if (!(GIFT_WHO === 'p' || (GIFT_WHO === 's' && (G.museumOpen || (openAt && Date.now() >= openAt))))) {
     $('#loading').classList.add('hidden'); $('#lockScreen').classList.remove('hidden');
     if (!GIFT_WHO) $('#lockMsg').textContent = 'Эхлээд сайт руугаа нууц кодоороо нэвтэрнэ үү 🔑';
+    else if (openAt > Date.now()) { const d = new Date(openAt); $('#lockMsg').textContent = `${d.getMonth() + 1}/${d.getDate()}-ны ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}-д нээгдэнэ 💗`; }
     throw new Error('locked');
   }
 }
