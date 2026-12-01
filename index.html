@@ -1993,13 +1993,16 @@ if (!RESETTING && !couponViewer() && store.get('unlocked', false)) unlock();
 function renderMuseumCard() {
   const G2 = window.GIFT || {}, u = G2.museumUrl, a = document.getElementById('museumLink'); if (!u || !a) return;
   let who = null; try { who = localStorage.getItem('gift_who'); } catch (e) {}
-  const open = who === 'p' || (who === 's' && G2.museumOpen);
+  const at = G2.museumOpenAt ? new Date(G2.museumOpenAt).getTime() : 0, sOpen = !!G2.museumOpen || (at && Date.now() >= at);
+  const open = who === 'p' || (who === 's' && sOpen);
   a.classList.remove('hidden'); a.classList.toggle('locked', !open); a.href = open ? u : '#';
   a.querySelector('span').textContent = open ? '🏛' : '🔒';
-  a.querySelector('small').textContent = !open ? 'Удахгүй нээгдэнэ… 💗' : (who === 'p' && !G2.museumOpen ? '🔑 Зөвхөн чамд нээлттэй — Сарнайд цоожтой харагдаж байгаа' : '3D музейд хамтдаа алхаж, дурсамжаа үзэцгээе →');
+  const left = at - Date.now(), cd = (() => { const t = Math.max(0, Math.floor(left / 1000)), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sc = t % 60, p2 = (n) => String(n).padStart(2, '0'); return (d ? d + ' өдөр ' : '') + p2(h) + ':' + p2(m) + ':' + p2(sc); })();
+  a.querySelector('small').textContent = !open ? (at && left > 0 ? '⏳ Нээгдэхэд ' + cd + ' үлдлээ 💗' : 'Удахгүй нээгдэнэ… 💗') : (who === 'p' && !sOpen ? '🔑 Зөвхөн чамд нээлттэй — Сарнайд цоожтой харагдаж байгаа' : '3D музейд хамтдаа алхаж, дурсамжаа үзэцгээе →');
   a.onclick = (e) => { if (!open) { e.preventDefault(); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); } };
 }
 renderMuseumCard();
+setInterval(() => { const G2 = window.GIFT || {}; if (G2.museumOpenAt) renderMuseumCard(); }, 1000);
 document.addEventListener('click', (e) => { if (e.target.closest('[data-tab]') || e.target.closest('#lockScreen, .lock, #lock')) setTimeout(renderMuseumCard, 60); }, true);
 </script>
 </body>
