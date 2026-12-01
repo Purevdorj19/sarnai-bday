@@ -975,20 +975,22 @@ function poseArms(ch, partner, now) {
     ik(bones.ra, bones.rf, bones.rh, tR, wpt(ch, -.55, (high ? 1.0 : .9) * s, .1), k);
   }
   else if ((K === 'photoM' || K === 'photoF') && partner) {
-    const ps = partner.userData.s, inv = ch.quaternion.clone().invert();
-    _b.copy(partner.position).sub(ch.position).applyQuaternion(inv); const sd = _b.x >= 0 ? 1 : -1;       // нөгөө хүн аль талд байна (+1 = зүүн)
-    const up = sd > 0 ? bones.la : bones.ra, fo = sd > 0 ? bones.lf : bones.rf, ha = sd > 0 ? bones.lh : bones.rh;
+    // Хос зураг: хоёулаа камер руу харж, эрэгтэй нь хоёр гараараа бэлхүүсээр тэврэнэ, эмэгтэй нь мөрөн дээр нь налж,
+    // нэг гараа түүний бэлхүүсээр, нөгөө гараа цээжин дээр нь тавина.
+    const ps = partner.userData.s;
+    const rel = (a, b) => { const v = new THREE.Vector3().copy(b.position).sub(a.position).applyQuaternion(a.quaternion.clone().invert()); return v.x >= 0 ? 1 : -1; };
+    const sd = rel(ch, partner);                       // partner миний аль талд (+1 = зүүн)
+    const mySide = rel(partner, ch);                   // би partner-ын аль талд
+    const inn = sd > 0 ? [bones.la, bones.lf, bones.lh] : [bones.ra, bones.rf, bones.rh];
+    const out = sd > 0 ? [bones.ra, bones.rf, bones.rh] : [bones.la, bones.lf, bones.lh];
     if (K === 'photoM') {
-      // Бэлхүүсээр нь тэврэнэ: гар нь түүний цаад талын бэлхүүс дээр
-      const pinv = partner.quaternion.clone().invert(); const away = new THREE.Vector3().copy(partner.position).sub(ch.position).applyQuaternion(pinv); const asd = away.x >= 0 ? 1 : -1;
-      const tgt = wpt(partner, asd * .12, 1.0 * ps, -.07);
-      ik(up, fo, ha, tgt, wpt(ch, sd * .3, .95 * s, -.3), k);
+      ik(...inn, wpt(partner, -mySide * .2, .98 * ps, .0), wpt(ch, sd * .3, 1.1 * s, -.45), k);          // нуруугаар нь тойрч цаад ташаан дээр (харагдана)
+      // нөгөө гар нь чөлөөтэй (өөрийн биеэр нэвтрэхгүй) — үл ялиг урагш, гадагш
+      if (out[0]) { out[0].rotateZ(-sd * .08 * k); out[0].updateMatrixWorld(true); }
     } else {
-      // Нэг гараа түүний цээжин дээр, нөгөө гараа ташаан дээрээ — түүн рүү налж зогсоно
-      const ms = ps, chest = wpt(partner, 0, 1.27 * ms, .13); chest.addScaledVector(new THREE.Vector3().copy(ch.position).sub(partner.position).setY(0).normalize(), .06);
-      ik(up, fo, ha, chest, wpt(ch, sd * .1, .75 * s, .05), k);
-      const oup = sd > 0 ? bones.ra : bones.la, ofo = sd > 0 ? bones.rf : bones.lf, oha = sd > 0 ? bones.rh : bones.lh;
-      ik(oup, ofo, oha, wpt(ch, -sd * .19, .97 * s, .02), wpt(ch, -sd * .55, 1.15 * s, -.12), k);
+      ik(...inn, wpt(partner, mySide * .08, 1.05 * ps, -.15), wpt(ch, sd * .2, .95 * s, -.45), k);           // түүний нурууны ойрын тал дээр (биеэр нь нэвтрэхгүй)
+      ik(...out, wpt(partner, mySide * .07, 1.3 * ps, .14), wpt(ch, -sd * .3, .9 * s, .2), k);                // цээжин дээр нь
+      const hd = u.model.getObjectByName('Head'); if (hd) { hd.rotateZ(-sd * .28 * k); hd.rotateY(sd * .12 * k); hd.updateMatrixWorld(true); }
     }
   }
   else if (K === 'hold' && partner) {
@@ -1289,9 +1291,9 @@ function startSnap() {
   // Одоогийн камер руу харсан чиглэлд хоёулаа зэрэгцэж зогсоно; зураг авах камер яг өмнө нь ирнэ
   const me = g.me, F = Math.atan2(g.cam.position.x - me.position.x, g.cam.position.z - me.position.z);
   const side = myKey === 'me' ? 1 : -1, right = new THREE.Vector3(-Math.cos(F), 0, Math.sin(F)).multiplyScalar(side);
-  let pPos = me.position.clone().addScaledVector(right, .36); if (!walkable(pPos.x, pPos.z)) { right.negate(); pPos = me.position.clone().addScaledVector(right, .36); }
+  let pPos = me.position.clone().addScaledVector(right, .4); if (!walkable(pPos.x, pPos.z)) { right.negate(); pPos = me.position.clone().addScaledVector(right, .4); }
   if (g.vel) g.vel.set(0, 0, 0);
-  g.snap = { t: 0, shot: false, F, base: me.position.clone(), pPos, mid: me.position.clone().addScaledVector(right, .18), turn: (new THREE.Vector3().copy(right).applyAxisAngle(new THREE.Vector3(0, 1, 0), -F).x >= 0 ? 1 : -1) * .22 };
+  g.snap = { t: 0, shot: false, F, base: me.position.clone(), pPos, mid: me.position.clone().addScaledVector(right, .2), turn: (new THREE.Vector3().copy(right).applyAxisAngle(new THREE.Vector3(0, 1, 0), -F).x >= 0 ? 1 : -1) * .22 };
   $('#snapCount').classList.remove('hidden');
 }
 function composePolaroid(dataUrl) {
@@ -1421,18 +1423,19 @@ function loop(now) {
   // ---- Зураг авах (selfie)
   if (g.snap) {
     const s = g.snap; s.t += dt; const F = s.F, mid = s.mid;
-    const cpos = new THREE.Vector3(mid.x + Math.sin(F) * 3.0, 1.5, mid.z + Math.cos(F) * 3.0);
+    const cpos = new THREE.Vector3(mid.x + Math.sin(F) * 2.5, 1.35, mid.z + Math.cos(F) * 2.5);
     const [x0, x1, z0, z1] = regionOf(me.position); cpos.x = Math.max(x0 + .3, Math.min(x1 - .3, cpos.x)); cpos.z = Math.max(z0 + .3, Math.min(z1 - .3, cpos.z));
-    me.userData.mode = 'idle'; me.rotation.y = angLerp(me.rotation.y, F + Math.sign(s.turn) * .45, 1 - Math.exp(-dt * 7));
+    me.userData.mode = 'idle'; me.rotation.y = angLerp(me.rotation.y, F + Math.sign(s.turn) * .3, 1 - Math.exp(-dt * 7));
     if (!net.online) {   // Сарнай хажууд ирж зогсоно
       const dx = s.pPos.x - you.position.x, dz = s.pPos.z - you.position.z, d = Math.hypot(dx, dz);
       if (d > .06) { const st = Math.min(d, 1.6 * dt); you.position.x += dx / d * st; you.position.z += dz / d * st; you.userData.mode = 'walk'; you.userData.walkSpeed = 1; you.rotation.y = angLerp(you.rotation.y, d > .3 ? Math.atan2(dx, dz) : F, 1 - Math.exp(-dt * 8)); }
-      else { you.userData.mode = 'idle'; you.rotation.y = angLerp(you.rotation.y, F - Math.sign(s.turn) * 1.15, 1 - Math.exp(-dt * 7)); s.ready = true; }
+      else { you.userData.mode = 'idle'; you.rotation.y = angLerp(you.rotation.y, F - Math.sign(s.turn) * .55, 1 - Math.exp(-dt * 7)); s.ready = true; }
     } else you.rotation.y = you.rotation.y;
     if ((s.ready || net.online || s.t > 2) && !s.posed) { s.posed = true; const T = performance.now() + 6000;
-      [me, you].forEach((c) => { if (net.online && c === you) return; c.userData.pose = { k: 'hug', until: T }; }); }
+      [me, you].forEach((c) => { if (net.online && c === you) return; const fem = (looks[c.userData.key] || {}).sex === 'F'; c.userData.pose = { k: fem ? 'photoF' : 'photoM', until: T };
+        if (fem) { const o = c === me ? you : me; const v = o.position.clone().sub(c.position).applyQuaternion(c.quaternion.clone().invert()); c.userData.leanExtra = -(v.x >= 0 ? 1 : -1) * .07; } }); }
     $('#snapCount').textContent = s.t < 3.6 ? String(Math.ceil(3.6 - s.t)) : '';
-    g.cam.position.lerp(cpos, Math.min(1, dt * 4)); g.cam.lookAt(mid.x, 1.2, mid.z);
+    g.cam.position.lerp(cpos, Math.min(1, dt * 4)); g.cam.lookAt(mid.x, 1.0, mid.z);
   }
   if (g.mode !== 'sit') {
     if (walkable(me.position.x, me.position.z)) (g.okMe || (g.okMe = new THREE.Vector3())).copy(me.position); else if (g.okMe) me.position.copy(g.okMe);
