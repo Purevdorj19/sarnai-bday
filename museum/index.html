@@ -152,10 +152,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .iam .seg button{font-size:13px}
 /* ---- Утас: хэвтээ дэлгэц */
 /* Утас: товч, жойстикийн хэмжээ (дүр тохируулах дэлгэцээс сонгоно) */
-:root{--rb:58px;--joy:152px}
+:root{--rb:68px;--joy:176px}
 @media (pointer:coarse){
-  .top .pill{padding:9px 16px;font-size:16px}.top .pill.ic{padding:8px 13px;font-size:20px}
-  .act{padding:12px 20px;font-size:16px}
+  .top .pill{padding:11px 19px;font-size:19px}.top .pill.ic{padding:10px 15px;font-size:24px}
+  .act{padding:14px 23px;font-size:18px}
   .rb{width:var(--rb);height:var(--rb);font-size:calc(var(--rb) * .44)}
   #joy{width:var(--joy);height:var(--joy)}#joy i{width:calc(var(--joy) * .42);height:calc(var(--joy) * .42);margin:calc(var(--joy) * -.21) 0 0 calc(var(--joy) * -.21)}
 }
@@ -1269,7 +1269,13 @@ function closeMgr() { $('#mgM').classList.add('hidden'); if (mgrDirty) { mgrDirt
 /* ---------- 📸 Polaroid */
 function startSnap() {
   const g = game; if (g.snap) return; if (g.mode === 'sit') standUp(); closeModals();
-  g.snap = { t: 0, shot: false }; $('#snapCount').classList.remove('hidden');
+  // Одоогийн камер руу харсан чиглэлд хоёулаа зэрэгцэж зогсоно; зураг авах камер яг өмнө нь ирнэ
+  const me = g.me, F = Math.atan2(g.cam.position.x - me.position.x, g.cam.position.z - me.position.z);
+  const side = myKey === 'me' ? 1 : -1, right = new THREE.Vector3(-Math.cos(F), 0, Math.sin(F)).multiplyScalar(side);
+  let pPos = me.position.clone().addScaledVector(right, .6); if (!walkable(pPos.x, pPos.z)) { right.negate(); pPos = me.position.clone().addScaledVector(right, .6); }
+  if (g.vel) g.vel.set(0, 0, 0);
+  g.snap = { t: 0, shot: false, F, base: me.position.clone(), pPos, mid: me.position.clone().addScaledVector(right, .3) };
+  $('#snapCount').classList.remove('hidden');
 }
 function composePolaroid(dataUrl) {
   return new Promise((res) => { const img = new Image(); img.onload = () => {
@@ -1355,7 +1361,7 @@ function loop(now) {
     me.userData.walkSpeed = THREE.MathUtils.clamp(spd / me.userData.nat, .5, 1.3);
   } else vel.set(0, 0, 0);
   // Даллахдаа камер (чамайг) руу эргэж харна
-  { const tp = performance.now(); [me, ...(net.online ? [] : [you])].forEach((c) => { const P = c.userData.pose; if (P && P.k === 'wave' && tp < P.until && c.userData.mode !== 'walk' && g.mode !== 'sit')
+  { const tp = performance.now(); [me, ...(net.online ? [] : [you])].forEach((c) => { const P = c.userData.pose; if (P && P.k === 'wave' && tp < P.until && c.userData.mode !== 'walk' && g.mode !== 'sit' && !g.snap)
       c.rotation.y = angLerp(c.rotation.y, Math.atan2(g.cam.position.x - c.position.x, g.cam.position.z - c.position.z), 1 - Math.exp(-dt * 6)); }); }
   // Тэврэлт: бие биеэ харж ойртоно
   const hugging = g.hugT && now < g.hugT.until;
@@ -1374,7 +1380,7 @@ function loop(now) {
     you.rotation.y = angLerp(you.rotation.y, o.r, Math.min(1, dt * 10));
     const was = you.userData.mode; you.userData.mode = o.m === 'sit' || o.m === 'dance' ? o.m : o.m === 'walk' || d > .3 ? 'walk' : d < .08 ? 'idle' : (was === 'walk' ? 'walk' : 'idle'); you.userData.walkSpeed = THREE.MathUtils.clamp((you.userData.rspd || 1.4) / you.userData.nat, .5, 1.35);
     if (o.m === 'sit') { you.position.set(seatX(you.userData.key), 0, BENCH_Z + .12); you.rotation.y = Math.PI; you.userData.tag.visible = false; } else if (was === 'sit') you.userData.tag.visible = true;
-  } else if (g.mode !== 'sit' && g.mode !== 'dance' && !hugging) {
+  } else if (g.mode !== 'sit' && g.mode !== 'dance' && !hugging && !g.snap) {
     const side = g.hold ? .42 : .5, backD = g.hold ? .55 : .75;
     const back = me.rotation.y + Math.PI, sgn = myKey === 'me' ? -1 : 1;
     // Миний хурдыг урьдчилан тооцож, хойно хоцрохгүй дагана
@@ -1397,13 +1403,18 @@ function loop(now) {
   if (g.mode === 'dance' && !net.online) { you.rotation.y = angLerp(you.rotation.y, Math.atan2(me.position.x - you.position.x, me.position.z - you.position.z), dt * 5); me.rotation.y = angLerp(me.rotation.y, Math.atan2(you.position.x - me.position.x, you.position.z - me.position.z), dt * 5); }
   // ---- Зураг авах (selfie)
   if (g.snap) {
-    const s = g.snap; s.t += dt; const mid = _cv.copy(me.position).lerp(you.position, Math.hypot(me.position.x - you.position.x, me.position.z - you.position.z) < 3 ? .5 : 0);
-    const fwd = me.rotation.y; const cpos = new THREE.Vector3(mid.x + Math.sin(fwd) * 3.1, 1.55, mid.z + Math.cos(fwd) * 3.1);
+    const s = g.snap; s.t += dt; const F = s.F, mid = s.mid;
+    const cpos = new THREE.Vector3(mid.x + Math.sin(F) * 3.0, 1.5, mid.z + Math.cos(F) * 3.0);
     const [x0, x1, z0, z1] = regionOf(me.position); cpos.x = Math.max(x0 + .3, Math.min(x1 - .3, cpos.x)); cpos.z = Math.max(z0 + .3, Math.min(z1 - .3, cpos.z));
-    [me, ...(net.online ? [] : [you])].forEach((c) => { c.rotation.y = angLerp(c.rotation.y, Math.atan2(cpos.x - c.position.x, cpos.z - c.position.z), dt * 6); if (c.userData.mode === 'walk') c.userData.mode = 'idle'; });
-    if (s.t > 1.2 && !s.waved) { s.waved = true; me.userData.pose = { k: 'wave', until: performance.now() + 2500 }; if (!net.online) you.userData.pose = { k: 'wave', until: performance.now() + 2500 }; }
-    $('#snapCount').textContent = s.t < 3.4 ? String(Math.ceil(3.4 - s.t)) : '';
-    g.cam.position.lerp(cpos, Math.min(1, dt * 4)); g.cam.lookAt(mid.x, 1.3, mid.z);
+    me.userData.mode = 'idle'; me.rotation.y = angLerp(me.rotation.y, F, 1 - Math.exp(-dt * 7));
+    if (!net.online) {   // Сарнай хажууд ирж зогсоно
+      const dx = s.pPos.x - you.position.x, dz = s.pPos.z - you.position.z, d = Math.hypot(dx, dz);
+      if (d > .06) { const st = Math.min(d, 1.6 * dt); you.position.x += dx / d * st; you.position.z += dz / d * st; you.userData.mode = 'walk'; you.userData.walkSpeed = 1; you.rotation.y = angLerp(you.rotation.y, d > .3 ? Math.atan2(dx, dz) : F, 1 - Math.exp(-dt * 8)); }
+      else { you.userData.mode = 'idle'; you.rotation.y = angLerp(you.rotation.y, F, 1 - Math.exp(-dt * 7)); }
+    } else you.rotation.y = you.rotation.y;
+    if (s.t > 1.4 && !s.waved) { s.waved = true; me.userData.pose = { k: 'wave', until: performance.now() + 2600 }; if (!net.online) you.userData.pose = { k: 'wave', until: performance.now() + 2600 }; }
+    $('#snapCount').textContent = s.t < 3.6 ? String(Math.ceil(3.6 - s.t)) : '';
+    g.cam.position.lerp(cpos, Math.min(1, dt * 4)); g.cam.lookAt(mid.x, 1.2, mid.z);
   }
   if (g.mode !== 'sit') {
     if (walkable(me.position.x, me.position.z)) (g.okMe || (g.okMe = new THREE.Vector3())).copy(me.position); else if (g.okMe) me.position.copy(g.okMe);
@@ -1446,7 +1457,7 @@ function loop(now) {
   setCtx(ctx, lbl);
   drawShow(dt);
   g.r.render(g.sc, cam);
-  if (g.snap && g.snap.t >= 3.4 && !g.snap.shot) { g.snap.shot = true; const url = g.r.domElement.toDataURL('image/jpeg', .92); $('#flash').classList.remove('hidden'); setTimeout(() => $('#flash').classList.add('hidden'), 450); $('#snapCount').classList.add('hidden'); g.snap = null; finishSnap(url); }
+  if (g.snap && g.snap.t >= 3.6 && !g.snap.shot) { g.snap.shot = true; const url = g.r.domElement.toDataURL('image/jpeg', .92); $('#flash').classList.remove('hidden'); setTimeout(() => $('#flash').classList.add('hidden'), 450); $('#snapCount').classList.add('hidden'); g.snap = null; finishSnap(url); }
 }
 
 /* ---------- Хөгжим */
