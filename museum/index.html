@@ -581,6 +581,9 @@ let game = null;
 const PREVIEW = /[?&]preview/.test(location.search);
 const BDAY = new Date(M.birthday || '2026-12-24T00:00:00+08:00');
 const bdayOpen = () => PREVIEW || Date.now() >= BDAY.getTime();
+// ?resethearts → зүрхнүүдийг дахин нуух (нууц өрөө дахин түгжигдэнэ). Энэ утас + cloud хоёуланд нь.
+const RESET_HEARTS = /[?&]resethearts/.test(location.search);
+if (RESET_HEARTS) { save('hearts', []); }
 const found = new Set(load('hearts', []));
 const SEASONS = M.seasons || ['☀️ Зун', '🍂 Намар', '❄️ Өвөл'];
 const seasonOf = (i) => { const n = allPhotos.length; return n < 3 ? 0 : Math.min(2, Math.floor(i * 3 / n)); };
@@ -793,6 +796,8 @@ async function startMuseum() {
     const s2 = s.clone(); s2.position.z = -.05; s2.rotation.y = Math.PI; g.add(s2); s.position.z = .05; return g; };
   game.sDoor = door(D * 2, '#d4708f', [{ t: '🔒 Нууц өрөө', f: '900 46px Nunito, sans-serif', c: '#c23d6e' }, { t: '5 зүрх олж нээгээрэй', f: '800 34px Nunito, sans-serif' }]);
   game.sDoor.position.set(0, 0, Z0); sc.add(game.sDoor);
+  // Хаалганы дээрх байнгын хаяг (хаалга онгойсны дараа ч харагдана)
+  const sTop = fitSign([{ t: '💌 Нууц өрөө', f: '900 46px Nunito, sans-serif', c: '#c23d6e' }], 1.55, .5, '#fff7fa', '#e8578a'); sTop.position.set(0, (DH + H) / 2 + .05, Z0 - .03); sTop.rotation.y = Math.PI; sc.add(sTop);
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 1, 24), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .4 })); ped.position.set(0, .5, Z0 + SR - 2.2); ped.castShadow = true; sc.add(ped);
   game.bigHeart = new THREE.Mesh(heartGeo(1), heartMat); game.bigHeart.position.set(0, 1.75, Z0 + SR - 2.2); sc.add(game.bigHeart);
   if (!LOW) { const shl = new THREE.PointLight('#ff6fa0', 6, 7, 1.5); shl.position.set(0, 2.2, Z0 + SR - 1.6); sc.add(shl); }
@@ -802,6 +807,7 @@ async function startMuseum() {
   // ---------- Төрсөн өдрийн өрөө (баруун хананд)
   game.bDoor = door(D * 2, '#e7b25d', [{ t: '🎂 Төрсөн өдөр', f: '900 46px Nunito, sans-serif', c: '#b5651d' }, { t: bdayOpen() ? 'Нээлттэй 🎉' : BDAY.toLocaleDateString('mn-MN', { month: 'numeric', day: 'numeric' }) + '-нд нээгдэнэ', f: '800 34px Nunito, sans-serif' }]);
   game.bDoor.position.set(W / 2, 0, ZB); game.bDoor.rotation.y = -Math.PI / 2; sc.add(game.bDoor);
+  const bTop = fitSign([{ t: '🎂 Төрсөн өдөр', f: '900 46px Nunito, sans-serif', c: '#b5651d' }], 1.55, .5, '#fff7e8', '#e7b25d'); bTop.position.set(W / 2 - .03, (DH + H) / 2 + .05, ZB); bTop.rotation.y = -Math.PI / 2; sc.add(bTop);
   const TX = W / 2 + BR / 2, table = new THREE.Mesh(new THREE.CylinderGeometry(.85, .85, .06, 32), new THREE.MeshStandardMaterial({ color: '#ffffff' })); table.position.set(TX, .78, ZB); sc.add(table);
   const tleg = new THREE.Mesh(new THREE.CylinderGeometry(.08, .2, .78, 16), new THREE.MeshStandardMaterial({ color: '#c9a27a' })); tleg.position.set(TX, .39, ZB); sc.add(tleg);
   const cake1 = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .3, 32), new THREE.MeshStandardMaterial({ color: '#ffd1e0' })); cake1.position.set(TX, .96, ZB); sc.add(cake1);
@@ -1101,7 +1107,11 @@ function myState() {
   return { x: +me.position.x.toFixed(2), z: +me.position.z.toFixed(2), r: +me.rotation.y.toFixed(2), m: me.userData.mode, hold: game.hold ? 1 : 0,
     act: game.act, actT: game.actT, msg: game.msg, msgT: game.msgT, hearts: [...found], look: looks[myKey] };
 }
-function netStart() { if (!FSB) return; setInterval(netTick, 200); addEventListener('pagehide', () => { try { const s = myState(); s.t = 0; fsSet('_mu_' + myKey, s, true); } catch (e) {} }); }
+async function resetCloudHearts() {
+  for (const k of ['me', 'you']) { try { const d = await fsGet('_mu_' + k); if (d && d.hearts && d.hearts.length) { d.hearts = []; d.t = 0; await fsSet('_mu_' + k, d); } } catch (e) {} }
+  history.replaceState(null, '', location.pathname + (PREVIEW ? '?preview' : '')); toast('💗 Зүрхнүүд дахин нуугдлаа — нууц өрөө түгжигдлээ');
+}
+function netStart() { if (RESET_HEARTS && FSB) { net.busy = true; resetCloudHearts().finally(() => { net.busy = false; net.first = true; }); } if (!FSB) return; setInterval(netTick, 200); addEventListener('pagehide', () => { try { const s = myState(); s.t = 0; fsSet('_mu_' + myKey, s, true); } catch (e) {} }); }
 async function netTick() {
   if (!game || !game.run) return; const now = Date.now();
   const st = myState(), key = JSON.stringify(st);
