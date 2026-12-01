@@ -159,10 +159,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (pointer:coarse) and (orientation:portrait){body.ingame:not(.portraitOK) #rotate{display:grid}}
 @media (orientation:landscape) and (max-height:520px){
   .top{top:calc(6px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}
-  .pill{padding:6px 11px;font-size:13px}
-  .rbtns{right:calc(10px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));gap:6px}
-  .rbtns .icons{gap:6px}.rb{width:42px;height:42px;font-size:19px}.act{padding:9px 14px;font-size:13px}
-  #joy{left:calc(18px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:112px;height:112px}#joy i{width:48px;height:48px;margin:-24px 0 0 -24px}
+  .pill{padding:6px 12px;font-size:13px}.pill.ic{padding:6px 10px;font-size:15px}
+  .rbtns{right:calc(12px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));gap:7px}
+  .rbtns .icons{display:grid;grid-template-columns:repeat(2,46px);gap:7px;direction:rtl}.rb{width:46px;height:46px;font-size:20px}.act{padding:9px 15px;font-size:13px}
+  #joy{left:calc(20px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:122px;height:122px}#joy i{width:50px;height:50px;margin:-25px 0 0 -25px}
   #card{bottom:calc(10px + env(safe-area-inset-bottom));top:auto;padding:6px 16px;max-width:46vw}#card b{font-size:22px}#card small{font-size:11px}
   #chatLog{top:calc(48px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
   #toasts{top:calc(46px + env(safe-area-inset-top))}
