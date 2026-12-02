@@ -312,7 +312,9 @@ document.title = (M.title || 'Дурсамжийн музей') + ' 🏛';
 
 /* ---------- Сарнайн сайт дотор: эрх шалгах (зөвхөн Пүрэвдорж, эсвэл museumOpen: true үед Сарнай) */
 const GIFT_WHO = (() => { try { return localStorage.getItem('gift_who'); } catch (e) { return null; } })();
-if (M.guard) {
+// Зөвхөн өөрийн компьютер дээр (localhost) туршихад: цоож, онлайн хадгалалт унтарна — интернэт дээрх хувилбарт нөлөөлөхгүй
+const LOCALTEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+if (M.guard && !LOCALTEST) {
   await new Promise((r) => { const sc = document.createElement('script'); sc.src = M.guard + '?v=' + Date.now(); sc.onload = sc.onerror = r; document.head.appendChild(sc); });
   const G = window.GIFT || {};
   const openAt = G.museumOpenAt ? new Date(G.museumOpenAt).getTime() : 0;
@@ -326,7 +328,7 @@ if (M.guard) {
 
 /* ===================================================== ДҮРИЙН ТОХИРГОО */
 // Эх загварууд (бүгд ижил араг ястай тул үс, нүүр, хувцсыг хооронд нь сольж болно)
-const SRC = { girl1: 'models/girl1.glb', boy1: 'models/boy1.glb', brunette: 'models/parts/brunette.glb', guy2: 'models/parts/guy2.glb', hairLong: 'models/parts/hair_long.glb', hSwept: 'models/parts/hair_swept.glb', hCurly: 'models/parts/hair_curly.glb', hStraight: 'models/parts/hair_straight.glb', };
+const SRC = { girl1: 'models/girl1.glb', boy1: 'models/boy1.glb', brunette: 'models/parts/brunette.glb', guy2: 'models/parts/guy2.glb', hairLong: 'models/parts/hair_long.glb', hSwept: 'models/parts/hair_swept.glb', hCurly: 'models/parts/hair_curly.glb', hStraight: 'models/parts/hair_straight.glb?v=3', };
 const BASE = { F: 'girl1', M: 'boy1' };
 const FACES = { F: [['girl1', 'Нүүр 1'], ['brunette', 'Нүүр 2']], M: [['guy2', 'Нүүр 1'], ['boy1', 'Нүүр 2 (сахалтай)']] };
 const HAIRSTYLES = { F: [['hairLong', 'Урт долгионт'], ['hStraight', 'Урт шулуун']], M: [['boy1', 'Богино сэгсгэр'], ['hSwept', 'Дээш самнасан'], ['hCurly', 'Буржгар'], ['guy2', 'Тайрсан']] };
@@ -418,6 +420,18 @@ async function makeChar(L, who) {
     const bones = {}; model.getObjectByProperty('type', 'SkinnedMesh').skeleton.bones.forEach((b) => { bones[b.name] = b; });
     transplant(src[L.face], model, RE.head, bones);
     transplant(src[L.hairS], model, RE.hair, bones);
+    // Урт шулуун үсний оройд цоорхой гардаг тул толгойн орой дээр үсний өнгөтэй нимгэн "малгай" тавина
+    if (L.hairS === 'hStraight' && bones.Head) {
+      model.updateMatrixWorld(true); let headMesh = null; model.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Wolf3D_Head') headMesh = o; });
+      if (headMesh) {
+        const bx = new THREE.Box3().setFromObject(headMesh, true), c = bx.getCenter(new THREE.Vector3()), r = (bx.max.x - bx.min.x) / 2 * 1.04, ry = .78;
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, Math.PI * .5),
+          new THREE.MeshStandardMaterial({ color: L.hair >= 0 ? HAIRS[L.hair] : '#120b09', roughness: .85 }));
+        const ws = bones.Head.getWorldScale(new THREE.Vector3()); cap.scale.set(1 / ws.x, ry / ws.y, 1.1 / ws.z);
+        const wc = new THREE.Vector3(c.x, bx.max.y + .002 - r * ry * .92, c.z - r * .32);
+        bones.Head.add(cap); cap.position.copy(bones.Head.worldToLocal(wc)); cap.rotateX(-.42); cap.name = 'hairCap';
+      }
+    }
     transplant(src[L.outfit], model, RE.outfit, bones);
     if (L.glasses) transplant(src.brunette, model, RE.glasses, bones);
     drop.forEach((o) => o.parent.remove(o));
@@ -1126,7 +1140,7 @@ function heartRain(n = 26) { const box = $('#hearts'); for (let i = 0; i < n; i+
 
 /* ===================================================== ОНЛАЙН (Firestore) */
 const CL = M.cloud || {};
-const FSB = CL.projectId && CL.docId ? `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(CL.projectId)}/databases/(default)/documents/gifts/` : '';
+const FSB = !LOCALTEST && CL.projectId && CL.docId ? `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(CL.projectId)}/databases/(default)/documents/gifts/` : '';
 async function fsGet(id) { if (!FSB) return null; const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6000); const r = await fetch(FSB + encodeURIComponent(CL.docId + id), { cache: 'no-store', signal: ac.signal }).finally(() => clearTimeout(to)); if (r.status === 404) return null; if (!r.ok) throw new Error('fs ' + r.status); const j = await r.json(); return j.fields && j.fields.data ? JSON.parse(j.fields.data.stringValue) : null; }
 async function fsSet(id, obj, keep) { if (!FSB) throw new Error('no cloud'); const r = await fetch(FSB + encodeURIComponent(CL.docId + id), { method: 'PATCH', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, updatedAt: { stringValue: new Date().toISOString() } } }) }); if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw new Error('Firebase ' + r.status + (m ? ' – ' + m : '')); } }
 const net = window.__net = { online: false, last: 0, sent: '', poll: 0, busy: false, seenAct: 0, seenMsg: 0, first: true, other: null, tgt: null, remoteHearts: [], push: (force) => { net.force = force; } };
