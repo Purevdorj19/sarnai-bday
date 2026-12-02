@@ -1105,7 +1105,7 @@ function standUp() {
 function idleScreen() {
   const x = game.scrCtx, Wd = 1280, Ht = 720; const gr = x.createLinearGradient(0, 0, Wd, Ht); gr.addColorStop(0, '#3a1f33'); gr.addColorStop(1, '#7a2d55');
   x.fillStyle = gr; x.fillRect(0, 0, Wd, Ht); x.textAlign = 'center'; x.fillStyle = '#ffd6e4'; x.font = '700 120px Caveat, cursive'; x.fillText(M.title || 'Дурсамжийн музей', Wd / 2, 330);
-  x.font = '800 40px Nunito, sans-serif'; x.fillStyle = '#ffffff'; x.fillText('🪑 Вандан дээр суугаад үзээрэй', Wd / 2, 430); game.scrTex.needsUpdate = true;
+  x.font = '800 40px Nunito, sans-serif'; x.fillStyle = '#ffffff'; x.fillText('🪑 Сандал дээр суугаад үзээрэй', Wd / 2, 430); game.scrTex.needsUpdate = true;
 }
 let show = null;
 function startShow() {
