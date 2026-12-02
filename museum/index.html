@@ -329,7 +329,7 @@ if (M.guard) {
 const SRC = { girl1: 'models/girl1.glb', boy1: 'models/boy1.glb', brunette: 'models/parts/brunette.glb', guy2: 'models/parts/guy2.glb', hairLong: 'models/parts/hair_long.glb', hSwept: 'models/parts/hair_swept.glb', hCurly: 'models/parts/hair_curly.glb', };
 const BASE = { F: 'girl1', M: 'boy1' };
 const FACES = { F: [['girl1', 'Нүүр 1'], ['brunette', 'Нүүр 2']], M: [['guy2', 'Нүүр 1'], ['boy1', 'Нүүр 2 (сахалтай)']] };
-const HAIRSTYLES = { F: [['hairLong', 'Урт долгионт'], ['girl1', 'Богино тайрмал'], ['boy1', 'Богино сэгсгэр']], M: [['boy1', 'Богино сэгсгэр'], ['hSwept', 'Дээш самнасан'], ['hCurly', 'Буржгар'], ['guy2', 'Тайрсан']] };
+const HAIRSTYLES = { F: [['hairLong', 'Урт долгионт'], ['girl1', 'Богино каре'], ['boy1', 'Богино сэгсгэр']], M: [['boy1', 'Богино сэгсгэр'], ['hSwept', 'Дээш самнасан'], ['hCurly', 'Буржгар'], ['guy2', 'Тайрсан']] };
 const OUTFITS = { F: [['brunette', 'Биед таарсан'], ['girl1', 'Пальто']], M: [['boy1', 'Футболк'], ['guy2', 'Хээтэй футболк']] };
 const HAIRS = ['#0f0b0a', '#2a1a12', '#4a2e1f', '#7a4f30', '#b98a55', '#b0476b', '#6d5bd0'];
 const SKINS = ['#e9bea6', '#dcaa8d', '#cf9b7c', '#c08a66', '#a06c4c', '#6e4630'];
@@ -491,6 +491,7 @@ async function loadUploads() {
   const c = M.cloud || {}; if (!c.projectId || !c.docId) return;
   const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.projectId)}/databases/(default)/documents/gifts/`;
   const get = async (id) => { const r = await fetch(base + encodeURIComponent(c.docId + id), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return JSON.parse(j.fields.data.stringValue); };
+  try { const hr = await get('_mu_hreset'); if (hr && hr.at > (load('hreset', 0) || 0)) { save('hreset', hr.at); found.clear(); save('hearts', []); } } catch (e) {}
   const idx = await get('_mu_idx'); IDX = Object.assign({ photos: [], cfg: {} }, idx || {}); const list = IDX.photos;
   for (let i = allPhotos.length - 1; i >= 0; i--) { const o = IDX.cfg[allPhotos[i].key]; if (!o) continue; if (o.hidden) allPhotos.splice(i, 1); else ['date', 'caption', 'story'].forEach((f) => { if (o[f] !== undefined) allPhotos[i][f] = o[f]; }); }
   await Promise.all(allPhotos.filter((ph) => IDX.cfg[ph.key] && IDX.cfg[ph.key].img).map(async (ph) => { const d = await get('_mu_' + IDX.cfg[ph.key].img).catch(() => null); if (d && d.src) ph.src = d.src; }));
@@ -1135,6 +1136,7 @@ function myState() {
     act: game.act, actT: game.actT, msg: game.msg, msgT: game.msgT, hearts: [...found], look: looks[myKey] };
 }
 async function resetCloudHearts() {
+  const at = Date.now(); save('hreset', at); try { await fsSet('_mu_hreset', { at }); } catch (e) {}
   for (const k of ['me', 'you']) { try { const d = await fsGet('_mu_' + k); if (d && d.hearts && d.hearts.length) { d.hearts = []; d.t = 0; await fsSet('_mu_' + k, d); } } catch (e) {} }
   history.replaceState(null, '', location.pathname + (PREVIEW ? '?preview' : '')); toast('💗 Зүрхнүүд дахин нуугдлаа — нууц өрөө түгжигдлээ');
 }
