@@ -429,8 +429,8 @@ async function makeChar(L, who) {
         const cap = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, Math.PI * .5),
           new THREE.MeshStandardMaterial({ color: L.hair >= 0 ? HAIRS[L.hair] : '#120b09', roughness: .85 }));
         const ws = bones.Head.getWorldScale(new THREE.Vector3()); cap.scale.set(1 / ws.x, ry / ws.y, 1.1 / ws.z);
-        const wc = new THREE.Vector3(c.x, bx.max.y + .002 - r * ry * .92, c.z - r * .32);
-        bones.Head.add(cap); cap.position.copy(bones.Head.worldToLocal(wc)); cap.rotateX(-.42); cap.name = 'hairCap';
+        const wc = new THREE.Vector3(c.x, bx.max.y + .002 - r * ry * .92, c.z - r * .18);
+        bones.Head.add(cap); cap.position.copy(bones.Head.worldToLocal(wc)); cap.rotateX(-.3); cap.name = 'hairCap';
       }
     }
     transplant(src[L.outfit], model, RE.outfit, bones);
