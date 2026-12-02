@@ -421,15 +421,23 @@ async function makeChar(L, who) {
     const bones = {}; model.getObjectByProperty('type', 'SkinnedMesh').skeleton.bones.forEach((b) => { bones[b.name] = b; });
     transplant(src[L.face], model, RE.head, bones);
     transplant(src[L.hairS], model, RE.hair, bones);
+    // оройн "малгай"-д үсний ширхэг шиг судал зурна (толгойн оройгоос доош цацарна)
+    function strandTex() {
+      if (strandTex.t) return strandTex.t;
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const g = cv.getContext('2d');
+      g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, 512, 64);
+      for (let i = 0; i < 900; i++) { const x = Math.random() * 512, l = 40 + Math.random() * 215; g.strokeStyle = `rgb(${l},${l},${l})`; g.globalAlpha = .35 + Math.random() * .4; g.lineWidth = .6 + Math.random() * 1.4; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (Math.random() - .5) * 6, 64); g.stroke(); }
+      const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); t.colorSpace = THREE.SRGBColorSpace; return (strandTex.t = t);
+    }
     // Урт шулуун үсний оройд цоорхой гардаг тул толгойн орой дээр үсний өнгөтэй нимгэн "малгай" тавина
     if (L.hairS === 'hStraight' && bones.Head) {
       model.updateMatrixWorld(true); let headMesh = null; model.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Wolf3D_Head') headMesh = o; });
       if (headMesh) {
-        const bx = new THREE.Box3().setFromObject(headMesh, true), c = bx.getCenter(new THREE.Vector3()), r = (bx.max.x - bx.min.x) / 2 * 1.04, ry = .78;
+        const bx = new THREE.Box3().setFromObject(headMesh, true), c = bx.getCenter(new THREE.Vector3()), r = (bx.max.x - bx.min.x) / 2 * 1.14, ry = 1.05;
         const cap = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, Math.PI * .5),
-          new THREE.MeshStandardMaterial({ color: L.hair >= 0 ? HAIRS[L.hair] : '#120b09', roughness: .85 }));
+          new THREE.MeshStandardMaterial({ color: new THREE.Color(L.hair >= 0 ? HAIRS[L.hair] : '#120b09').multiplyScalar(.8), map: strandTex(), roughness: 1, metalness: 0, envMapIntensity: 0 }));
         const ws = bones.Head.getWorldScale(new THREE.Vector3()); cap.scale.set(1 / ws.x, ry / ws.y, 1.1 / ws.z);
-        const wc = new THREE.Vector3(c.x, bx.max.y + .002 - r * ry * .92, c.z - r * .18);
+        const wc = new THREE.Vector3(c.x, bx.max.y + .035 - r * ry * .92, c.z - r * .18);
         bones.Head.add(cap); cap.position.copy(bones.Head.worldToLocal(wc)); cap.rotateX(-.3); cap.name = 'hairCap';
       }
     }
