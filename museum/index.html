@@ -602,20 +602,13 @@ function drawOpts() {
     <div class="opt"><label>Өндөр</label>${seg('h', [['s', 'Намхан'], ['m', 'Дунд'], ['l', 'Өндөр']])}</div>`;
   $('#nm').oninput = (e) => { L.name = e.target.value.trim() || DEF[editing].name; save(editing + '3', L); drawTabs(); if (editing === myKey) lookPut(); };
   if (FSB && editing !== myKey) {   // нөгөө хүний дүр: зөвхөн харах
-    $('#nm').disabled = true; const nm = looks[editing].name.replace(/</g, '&lt;');
-    $('#opts').insertAdjacentHTML('afterbegin', tryLook
-      ? `<p class="note view">👀 Туршиж үзэж байна — хадгалагдахгүй, <b>${nm}</b>-ийн дүр өөрчлөгдөхгүй. <button class="tryback" data-tryreset="1">↺ Жинхэнэ дүр рүү буцах</button></p>`
-      : `<p class="note view">👀 Энэ бол <b>${nm}</b>-ийн өөрөө тохируулсан дүр. Дарж туршиж үзэж болно — хадгалагдахгүй, ${nm}-д нөлөөлөхгүй.</p>`);
+    $('#opts').querySelectorAll('button[data-k], input').forEach((el) => { el.disabled = true; });
+    $('#opts').insertAdjacentHTML('afterbegin', `<p class="note view">👀 Энэ бол <b>${L.name.replace(/</g, '&lt;')}</b>-ийн өөрөө тохируулсан дүр. Тэр өөрчлөхөд энд шууд шинэчлэгдэнэ.</p>`);
   }
 }
 $('#opts').onclick = (e) => {
   const im = e.target.closest('[data-iam]'); if (im) { myKey = im.dataset.iam; save('who', myKey); editing = myKey; tryLook = null; drawTabs(); drawOpts(); rebuildPreview(); return; }
-  if (e.target.closest('[data-tryreset]')) { tryLook = null; drawOpts(); rebuildPreview(); return; }
-  const b = e.target.closest('[data-k]'); if (!b) return;
-  if (viewOnly()) {   // нөгөөгийн дүр: зөвхөн энэ дэлгэц дээр туршина
-    const T = tryLook || (tryLook = Object.assign({}, looks[editing])), k = b.dataset.k; T[k] = /^-?\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v;
-    if (k === 'sex') fixLook(T, editing); drawOpts(); rebuildPreview(); return;
-  }
+  const b = e.target.closest('[data-k]'); if (!b || viewOnly()) return;   // нөгөөгийн дүрийг өөрчлөх боломжгүй
   const L = looks[editing], k = b.dataset.k; L[k] = /^-?\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v;
   if (k === 'sex') fixLook(L, editing); save(editing + '3', L); drawOpts(); rebuildPreview(); if (editing === myKey) lookPut();
 };
