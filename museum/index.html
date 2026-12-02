@@ -152,6 +152,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .iam .seg button{font-size:13px}
 .note.view{background:var(--bg2);border-radius:12px;padding:10px 12px;color:var(--rose)}
 #opts button:disabled,#opts input:disabled{opacity:.55;cursor:default}
+.note .tryback{display:block;margin-top:6px;border:0;border-radius:10px;padding:6px 10px;font:inherit;font-weight:800;color:#fff;background:#e8578a;cursor:pointer}
 /* ---- Утас: хэвтээ дэлгэц */
 /* Утас: товч, жойстикийн хэмжээ (дүр тохируулах дэлгэцээс сонгоно) */
 :root{--rb:68px;--joy:176px}
@@ -533,7 +534,7 @@ async function pullLooks(includeOwn) {
 const lookPull0 = Promise.resolve().then(() => Promise.race([pullLooks(true), sleep(3500)]));   // модуль бүрэн ачаалсны дараа
 setInterval(async () => {   // тохируулах дэлгэц эсвэл музейд байхад нөгөөгийн дүрийг шинэчилнэ
   if (document.hidden) return; const ch = await pullLooks(false); if (!ch) return;
-  if (!$('#setup').classList.contains('hidden')) { drawTabs(); drawOpts(); if (editing !== myKey) rebuildPreview(); }
+  if (!$('#setup').classList.contains('hidden')) { drawTabs(); drawOpts(); if (editing !== myKey && !tryLook) rebuildPreview(); }
   else if (game && game.run && typeof rebuildOther === 'function') rebuildOther();
 }, 8000);
 ready.then(() => lookPull0).then(() => { setTimeout(() => { $('#loading').classList.add('fade'); showSetup(); if (/[?&]enter/.test(location.search)) { history.replaceState(null, '', location.pathname + (PREVIEW_Q ? '?preview' : '')); $('#enterBtn').click(); } }, 400); });
@@ -563,15 +564,18 @@ function showSetup() {
   pv.run = true; pv.loop();
   drawTabs(); drawOpts(); rebuildPreview();
 }
+let tryLook = null;   // нөгөөгийн дүр дээр зөвхөн туршиж үзэх (хадгалагдахгүй)
+const viewOnly = () => FSB && editing !== myKey;
+const curLook = () => (viewOnly() && tryLook) ? tryLook : looks[editing];
 async function rebuildPreview() {
   const tok = ++pvToken; $('#stage').classList.add('busy');
-  const ch = await makeChar(looks[editing], editing).catch((e) => { console.error(e); return null; });
+  const ch = await makeChar(curLook(), editing).catch((e) => { console.error(e); return null; });
   if (tok !== pvToken || !ch) return;
   const rot = pv.ch ? pv.ch.rotation.y : 0; if (pv.ch) pv.sc.remove(pv.ch);
   pv.ch = ch; ch.rotation.y = rot; pv.sc.add(ch); $('#stage').classList.remove('busy');
 }
 function drawOpts() {
-  const L = looks[editing], cu = custom(editing);
+  const L = curLook(), cu = custom(editing);
   const sw = (key, arr, orig) => `<div class="sw">${orig ? `<button data-k="${key}" data-v="-1" class="orig ${L[key] === -1 ? 'on' : ''}" title="Анхны">✦</button>` : ''}${arr.map((c, i) => `<button data-k="${key}" data-v="${i}" class="${L[key] === i ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>`;
   const seg = (key, pairs, grid) => `<div class="seg ${grid ? 'grid' : ''}">${pairs.map(([v, t]) => `<button data-k="${key}" data-v="${v}" class="${String(L[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   $('#opts').innerHTML = `
@@ -590,18 +594,25 @@ function drawOpts() {
     <div class="opt"><label>Өндөр</label>${seg('h', [['s', 'Намхан'], ['m', 'Дунд'], ['l', 'Өндөр']])}</div>`;
   $('#nm').oninput = (e) => { L.name = e.target.value.trim() || DEF[editing].name; save(editing + '3', L); drawTabs(); if (editing === myKey) lookPut(); };
   if (FSB && editing !== myKey) {   // нөгөө хүний дүр: зөвхөн харах
-    $('#opts').querySelectorAll('button[data-k], input').forEach((el) => { el.disabled = true; });
-    $('#opts').insertAdjacentHTML('afterbegin', `<p class="note view">👀 Энэ бол <b>${L.name.replace(/</g, '&lt;')}</b>-ийн өөрөө тохируулсан дүр. Тэр өөрчлөхөд энд шууд шинэчлэгдэнэ.</p>`);
+    $('#nm').disabled = true; const nm = looks[editing].name.replace(/</g, '&lt;');
+    $('#opts').insertAdjacentHTML('afterbegin', tryLook
+      ? `<p class="note view">👀 Туршиж үзэж байна — хадгалагдахгүй, <b>${nm}</b>-ийн дүр өөрчлөгдөхгүй. <button class="tryback" data-tryreset="1">↺ Жинхэнэ дүр рүү буцах</button></p>`
+      : `<p class="note view">👀 Энэ бол <b>${nm}</b>-ийн өөрөө тохируулсан дүр. Дарж туршиж үзэж болно — хадгалагдахгүй, ${nm}-д нөлөөлөхгүй.</p>`);
   }
 }
 $('#opts').onclick = (e) => {
-  const im = e.target.closest('[data-iam]'); if (im) { myKey = im.dataset.iam; save('who', myKey); editing = myKey; drawTabs(); drawOpts(); rebuildPreview(); return; }
-  const b = e.target.closest('[data-k]'); if (!b || (FSB && editing !== myKey)) return;
+  const im = e.target.closest('[data-iam]'); if (im) { myKey = im.dataset.iam; save('who', myKey); editing = myKey; tryLook = null; drawTabs(); drawOpts(); rebuildPreview(); return; }
+  if (e.target.closest('[data-tryreset]')) { tryLook = null; drawOpts(); rebuildPreview(); return; }
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  if (viewOnly()) {   // нөгөөгийн дүр: зөвхөн энэ дэлгэц дээр туршина
+    const T = tryLook || (tryLook = Object.assign({}, looks[editing])), k = b.dataset.k; T[k] = /^-?\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v;
+    if (k === 'sex') fixLook(T, editing); drawOpts(); rebuildPreview(); return;
+  }
   const L = looks[editing], k = b.dataset.k; L[k] = /^-?\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v;
   if (k === 'sex') fixLook(L, editing); save(editing + '3', L); drawOpts(); rebuildPreview(); if (editing === myKey) lookPut();
 };
 document.querySelector('.who-tabs').onclick = (e) => {
-  const b = e.target.closest('[data-who]'); if (!b) return; editing = b.dataset.who;
+  const b = e.target.closest('[data-who]'); if (!b) return; editing = b.dataset.who; tryLook = null;
   drawTabs(); drawOpts(); rebuildPreview();
 };
 // Утсан дээр: дэлгэц дүүргээд хэвтээ байрлалд түгжинэ (Android). iPhone түгжих боломжгүй тул эргүүлэх зааварчилгаа гарна.
