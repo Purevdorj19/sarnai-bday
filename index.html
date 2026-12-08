@@ -1036,7 +1036,7 @@ function renderQuiz() {
   let a = '', b = '';
   // --- Миний тест
   if (!mine) a = `<span class="qz-badge">✏️ Миний тест</span><h3>Өөрийнхөө тухай тест зохиоорой</h3>
-      <p>${QCOUNT} асуултад өөрийнхөө зөв хариултыг сонгоно. Дараа нь ${esc(QN[o])} таамаглаж хариулна.</p>
+      <p>Асуултаа өөрөө бичих эсвэл бэлэн асуултаас сонгоод зөв хариултаа тэмдэглэнэ. Дараа нь ${esc(QN[o])} таамаглаж хариулна.</p>
       <div class="qz-row"><button class="btn" data-act="create">✏️ Тест зохиох</button></div>`;
   else if (!mine.res) a = `<span class="qz-badge">✏️ Миний тест</span><h3>Бэлэн боллоо! ⏳</h3>
       <p>${esc(QN[o])} хариулахыг хүлээж байна. Хариулсан даруйд оноо нь энд гарна.</p>
@@ -1109,26 +1109,29 @@ function quizCreate(w, prev) {
   const OWN = '✍️ Өөрийн асуулт', QMAX = 20;
   const QB = (p) => (p.cu ? { q: p.cu.q, o: p.cu.o, t: 0, own: true } : QALL[p.i]);   // бэлэн эсвэл өөрөө бичсэн асуулт
   const customs = () => picks.filter((p) => p.cu);
-  const dealKeep = () => { const c = customs(); return c.concat(deal().slice(0, Math.max(0, QCOUNT - c.length))); };
-  let picks = deal();
+  let picks = [];   // эхэндээ хоосон: өөрөө бичих эсвэл бэлэн асуултаас нэмнэ
   const used = () => new Set(picks.filter((p) => !p.cu).map((p) => p.i));
   let form = { q: '', o: ['', '', '', ''] };
   const draw = () => {
     const fq = root.querySelector('#qoQ'); if (fq) form = { q: fq.value, o: [0, 1, 2, 3].map((j) => root.querySelector('#qoO' + j).value) };
     const ready = picks.length && picks.every((p) => p.a >= 0);
-    root.innerHTML = `<div class="card qz-card"><span class="qz-badge">✏️ Тест зохиох</span><h3>Ангиллаа сонгоод өөрийн хариултыг тэмдэглэ</h3>
-        <p>Таалагдахгүй асуултыг 🔄 дарж солино. Доор өөрөө шинэ асуулт бичиж нэмж болно ✍️ ⚡ Блиц асуултад хариулах хүнд хугацаа тоологдоно.</p>
-        <div class="qz-cats">${QCATS.map((c, ci) => `<button class="${on.has(ci) ? 'on' : ''}" data-cat="${ci}">${esc(c.name)}</button>`).join('')}</div>
-        <button class="btn soft block" data-deal style="margin-top:10px">🎲 Random question</button></div>` +
-      picks.map((p, k) => { const B = QB(p); return `<div class="qz-q"><div class="qz-tag${B.own ? ' own' : ''}">${B.own ? OWN : esc(QCATS[B.c].name)}${B.t ? ` · ⏱ ${B.t}с` : ''}</div>
-        <div class="t"><b>${k + 1}</b><span>${esc(B.q)}</span>${B.own ? `<button class="swap" data-del="${k}" title="Хасах">🗑</button>` : `<button class="swap" data-swap="${k}" title="Өөр асуулт">🔄</button>`}</div>
-        <div class="qz-opts">${B.o.map((op, j) => `<button class="${p.a === j ? 'sel' : ''}" data-k="${k}" data-j="${j}">${esc(op)}</button>`).join('')}</div></div>`; }).join('') +
-      `<div class="card qz-card qz-own"><span class="qz-badge">✍️ Өөрөө асуулт нэмэх</span>
+    const ownForm = `<div class="card qz-card qz-own"><span class="qz-badge">✍️ Өөрөө асуулт бичих</span>
+        <h3 style="margin:2px 0 0">Тест зохиох</h3>
         <input id="qoQ" maxlength="120" placeholder="Асуултаа бичнэ үү…" value="${esc(form.q)}">
         <div class="ops">${form.o.map((v, j) => `<input id="qoO${j}" maxlength="40" placeholder="Сонголт ${j + 1}" value="${esc(v)}">`).join('')}</div>
-        <p class="hint">Дор хаяж 2 сонголт бичнэ. Нэмсний дараа зөв хариултаа дээрээс нь сонгоно.</p>
-        <button class="btn soft block" data-addq>➕ Асуулт нэмэх</button></div>` +
-      `<div class="qz-sticky"><button class="btn block" data-save ${ready ? '' : 'disabled style="opacity:.55"'}>${ready ? '💾 Хадгалаад илгээх' : `Бүх асуултад хариулна уу (${picks.filter((p) => p.a >= 0).length}/${picks.length})`}</button>
+        <p class="hint">Дор хаяж 2 сонголт бичнэ. Нэмсний дараа доороос зөв хариултаа сонгоно.</p>
+        <button class="btn block" data-addq>➕ Асуулт нэмэх</button></div>`;
+    const bank = `<div class="card qz-card"><span class="qz-badge">💡 Бэлэн асуултаас нэмэх</span>
+        <p style="margin-top:6px">Хүсвэл бэлэн асуултаас нэмж болно. Ангиллаа сонгоод нэгийг эсвэл ${QCOUNT}-ыг нэг дор нэмнэ.</p>
+        <div class="qz-cats">${QCATS.map((c, ci) => `<button class="${on.has(ci) ? 'on' : ''}" data-cat="${ci}">${esc(c.name)}</button>`).join('')}</div>
+        <div class="qz-row" style="margin-top:10px"><button class="btn soft" data-addone>➕ Нэг асуулт</button><button class="btn soft" data-deal>🎲 ${QCOUNT} асуулт санал болгох</button></div></div>`;
+    const list = picks.length ? `<p class="hint" style="margin:6px 4px 10px;color:var(--muted);font-size:13px">Таны тест · ${picks.length} асуулт</p>` +
+      picks.map((p, k) => { const B = QB(p); return `<div class="qz-q"><div class="qz-tag${B.own ? ' own' : ''}">${B.own ? OWN : esc(QCATS[B.c].name)}${B.t ? ` · ⏱ ${B.t}с` : ''}</div>
+        <div class="t"><b>${k + 1}</b><span>${esc(B.q)}</span>${B.own ? '' : `<button class="swap" data-swap="${k}" title="Өөр асуулт">🔄</button>`}<button class="swap" data-del="${k}" title="Хасах">🗑</button></div>
+        <div class="qz-opts">${B.o.map((op, j) => `<button class="${p.a === j ? 'sel' : ''}" data-k="${k}" data-j="${j}">${esc(op)}</button>`).join('')}</div></div>`; }).join('')
+      : `<div class="card qz-card" style="text-align:center;color:var(--muted)">Одоохондоо асуулт алга. Дээрээс өөрөө бичих эсвэл бэлэн асуултаас нэмээрэй 🙂</div>`;
+    root.innerHTML = ownForm + bank + list +
+      `<div class="qz-sticky"><button class="btn block" data-save ${ready ? '' : 'disabled style="opacity:.55"'}>${ready ? '💾 Хадгалаад илгээх' : !picks.length ? 'Дор хаяж 1 асуулт нэмнэ үү' : `Бүх асуултад хариулна уу (${picks.filter((p) => p.a >= 0).length}/${picks.length})`}</button>
       <button class="btn soft block" data-cancel>Болих</button></div>`;
   };
   draw(); $('#tab-quiz').scrollIntoView({ behavior: 'smooth' });
@@ -1144,11 +1147,16 @@ function quizCreate(w, prev) {
       // Хариулт өгсөн асуултуудыг үлдээж, хасагдсан ангиллынхыг шинээр солино
       keep(() => {
         picks = picks.filter((p) => p.cu || on.has(QALL[p.i].c));
-        const free = shuffle(pool().filter((i) => !used().has(i)));
-        while (picks.length < QCOUNT && free.length) picks.push({ i: free.pop(), a: -1 });
       });
     }
-    if (e.target.closest('[data-deal]')) keep(() => { picks = dealKeep(); });
+    if (e.target.closest('[data-deal]')) keep(() => { picks = customs().concat(deal()).slice(0, QMAX); });
+    if (e.target.closest('[data-addone]')) {
+      if (picks.length >= QMAX) return toast(`Нэг тестэд ${QMAX}-аас олон асуулт байж болохгүй 🙂`);
+      const free = pool().filter((i) => !used().has(i));
+      if (!free.length) return toast('Энэ ангилалд өөр асуулт үлдсэнгүй 🙂');
+      keep(() => { picks.push({ i: free[Math.floor(Math.random() * free.length)], a: -1 }); });
+      const qq = root.querySelectorAll('.qz-q'); if (qq.length) qq[qq.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     const del = e.target.closest('[data-del]');
     if (del) keep(() => { picks.splice(+del.dataset.del, 1); });
     if (e.target.closest('[data-addq]')) {
