@@ -208,6 +208,7 @@ nav.bottom button{position:relative}
 .qz-q .t b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--bg2);color:var(--rose);display:grid;place-items:center;font-size:13px}
 .qz-q .t span{flex:1}
 .qz-q .swap{border:0;background:none;font-size:18px;padding:0 2px;color:var(--muted)}
+.qz-own{display:grid;gap:8px}.qz-own input{width:100%;box-sizing:border-box;border:2px solid var(--line);background:var(--bg);color:var(--ink,inherit);border-radius:14px;padding:10px 12px;font:inherit;font-size:15px}.qz-own input:focus{outline:none;border-color:var(--rose)}.qz-own .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qz-own .hint{font-size:13px;color:var(--muted);margin:0}.qz-tag.own{color:var(--rose)}
 .qz-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qz-opts button{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 8px;font-weight:700;font-size:14px;text-align:center;transition:.15s}
 .qz-opts button.sel{border-color:var(--deep);background:var(--deep);color:#fff}
@@ -1105,17 +1106,28 @@ function quizCreate(w, prev) {
     while (out.length < QCOUNT && byCat.some((l) => l.length > r)) { shuffle(byCat).forEach((l) => { if (out.length < QCOUNT && l[r] != null) out.push(l[r]); }); r++; }
     return shuffle(out).map((i) => ({ i, a: -1 }));
   };
+  const OWN = '✍️ Өөрийн асуулт', QMAX = 20;
+  const QB = (p) => (p.cu ? { q: p.cu.q, o: p.cu.o, t: 0, own: true } : QALL[p.i]);   // бэлэн эсвэл өөрөө бичсэн асуулт
+  const customs = () => picks.filter((p) => p.cu);
+  const dealKeep = () => { const c = customs(); return c.concat(deal().slice(0, Math.max(0, QCOUNT - c.length))); };
   let picks = deal();
-  const used = () => new Set(picks.map((p) => p.i));
+  const used = () => new Set(picks.filter((p) => !p.cu).map((p) => p.i));
+  let form = { q: '', o: ['', '', '', ''] };
   const draw = () => {
+    const fq = root.querySelector('#qoQ'); if (fq) form = { q: fq.value, o: [0, 1, 2, 3].map((j) => root.querySelector('#qoO' + j).value) };
     const ready = picks.length && picks.every((p) => p.a >= 0);
     root.innerHTML = `<div class="card qz-card"><span class="qz-badge">✏️ Тест зохиох</span><h3>Ангиллаа сонгоод өөрийн хариултыг тэмдэглэ</h3>
-        <p>Таалагдахгүй асуултыг 🔄 дарж солино. ⚡ Блиц асуултад хариулах хүнд хугацаа тоологдоно.</p>
+        <p>Таалагдахгүй асуултыг 🔄 дарж солино. Доор өөрөө шинэ асуулт бичиж нэмж болно ✍️ ⚡ Блиц асуултад хариулах хүнд хугацаа тоологдоно.</p>
         <div class="qz-cats">${QCATS.map((c, ci) => `<button class="${on.has(ci) ? 'on' : ''}" data-cat="${ci}">${esc(c.name)}</button>`).join('')}</div>
         <button class="btn soft block" data-deal style="margin-top:10px">🎲 Random question</button></div>` +
-      picks.map((p, k) => { const B = QALL[p.i]; return `<div class="qz-q"><div class="qz-tag">${esc(QCATS[B.c].name)}${B.t ? ` · ⏱ ${B.t}с` : ''}</div>
-        <div class="t"><b>${k + 1}</b><span>${esc(B.q)}</span><button class="swap" data-swap="${k}" title="Өөр асуулт">🔄</button></div>
+      picks.map((p, k) => { const B = QB(p); return `<div class="qz-q"><div class="qz-tag${B.own ? ' own' : ''}">${B.own ? OWN : esc(QCATS[B.c].name)}${B.t ? ` · ⏱ ${B.t}с` : ''}</div>
+        <div class="t"><b>${k + 1}</b><span>${esc(B.q)}</span>${B.own ? `<button class="swap" data-del="${k}" title="Хасах">🗑</button>` : `<button class="swap" data-swap="${k}" title="Өөр асуулт">🔄</button>`}</div>
         <div class="qz-opts">${B.o.map((op, j) => `<button class="${p.a === j ? 'sel' : ''}" data-k="${k}" data-j="${j}">${esc(op)}</button>`).join('')}</div></div>`; }).join('') +
+      `<div class="card qz-card qz-own"><span class="qz-badge">✍️ Өөрөө асуулт нэмэх</span>
+        <input id="qoQ" maxlength="120" placeholder="Асуултаа бичнэ үү…" value="${esc(form.q)}">
+        <div class="ops">${form.o.map((v, j) => `<input id="qoO${j}" maxlength="40" placeholder="Сонголт ${j + 1}" value="${esc(v)}">`).join('')}</div>
+        <p class="hint">Дор хаяж 2 сонголт бичнэ. Нэмсний дараа зөв хариултаа дээрээс нь сонгоно.</p>
+        <button class="btn soft block" data-addq>➕ Асуулт нэмэх</button></div>` +
       `<div class="qz-sticky"><button class="btn block" data-save ${ready ? '' : 'disabled style="opacity:.55"'}>${ready ? '💾 Хадгалаад илгээх' : `Бүх асуултад хариулна уу (${picks.filter((p) => p.a >= 0).length}/${picks.length})`}</button>
       <button class="btn soft block" data-cancel>Болих</button></div>`;
   };
@@ -1131,12 +1143,25 @@ function quizCreate(w, prev) {
       try { localStorage.setItem('gift_quizCats', JSON.stringify([...on])); } catch (x) {}
       // Хариулт өгсөн асуултуудыг үлдээж, хасагдсан ангиллынхыг шинээр солино
       keep(() => {
-        picks = picks.filter((p) => on.has(QALL[p.i].c));
+        picks = picks.filter((p) => p.cu || on.has(QALL[p.i].c));
         const free = shuffle(pool().filter((i) => !used().has(i)));
         while (picks.length < QCOUNT && free.length) picks.push({ i: free.pop(), a: -1 });
       });
     }
-    if (e.target.closest('[data-deal]')) keep(() => { picks = deal(); });
+    if (e.target.closest('[data-deal]')) keep(() => { picks = dealKeep(); });
+    const del = e.target.closest('[data-del]');
+    if (del) keep(() => { picks.splice(+del.dataset.del, 1); });
+    if (e.target.closest('[data-addq]')) {
+      const q = root.querySelector('#qoQ').value.trim(), o = [0, 1, 2, 3].map((j) => root.querySelector('#qoO' + j).value.trim()).filter(Boolean);
+      if (!q) return toast('Асуултаа бичнэ үү ✍️');
+      if (o.length < 2) return toast('Дор хаяж 2 сонголт бичнэ үү 🙂');
+      if (new Set(o).size !== o.length) return toast('Сонголтууд ижил байж болохгүй 🙂');
+      if (picks.length >= QMAX) return toast(`Нэг тестэд ${QMAX}-аас олон асуулт байж болохгүй 🙂`);
+      root.querySelector('#qoQ').value = ''; [0, 1, 2, 3].forEach((j) => { root.querySelector('#qoO' + j).value = ''; });
+      keep(() => { picks.push({ cu: { q, o }, a: -1 }); });
+      const last = root.querySelectorAll('.qz-q'); if (last.length) last[last.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast('Нэмлээ! Одоо зөв хариултаа сонго 👆');
+    }
     if (sw) {
       const free = pool().filter((i) => !used().has(i));
       if (!free.length) return toast('Өөр асуулт үлдсэнгүй 🙂');
@@ -1144,7 +1169,7 @@ function quizCreate(w, prev) {
     }
     if (e.target.closest('[data-cancel]')) renderQuiz();
     if (e.target.closest('[data-save]') && picks.length && picks.every((p) => p.a >= 0)) {
-      const qs = picks.map((p) => { const B = QALL[p.i]; return { q: B.q, o: B.o, a: p.a, c: QCATS[B.c].name, t: B.t || 0 }; });
+      const qs = picks.map((p) => { const B = QB(p); return { q: B.q, o: B.o, a: p.a, c: B.own ? OWN : QCATS[B.c].name, t: B.t || 0 }; });
       const old = store.get('quiz_' + w, null);
       if (old && old.res) { const h = store.get('qhist_' + w, []); h.unshift(old); store.set('qhist_' + w, h); }   // хуучин тест түүхэнд үлдэнэ
       store.set('quiz_' + w, { qs, at: new Date().toISOString() });
