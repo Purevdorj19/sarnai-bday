@@ -412,6 +412,55 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
 .topper{position:absolute;bottom:200px;left:50%;transform:translateX(-50%);font-family:'Caveat',cursive;font-weight:700;font-size:40px;color:var(--deep)}
 .bday-hint{font-weight:700;color:var(--rose);min-height:24px;margin:8px 0}
 
+/* Төрсөн өдөр — 23 лаа, микрофон, нэмэлт бэлгүүд */
+.candles.many{display:block;width:220px;height:80px;bottom:120px;gap:0}
+.candles.many .candle{position:absolute;width:7px;height:30px;border-radius:3px;background:repeating-linear-gradient(45deg,#fff 0 4px,#ff9ab8 4px 8px)}
+.candles.many .candle .flame{width:10px;height:16px;top:-17px}
+.candles.many .candle.out::after{top:-24px;width:5px;height:18px}
+.mic-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.mic-meter{height:8px;width:200px;margin:6px auto 0;border-radius:6px;background:var(--line);overflow:hidden;display:none}
+.mic-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--deep));transition:width .08s}
+.mic-on .mic-meter{display:block}
+.bd-more{margin-top:26px;text-align:left}
+.bd-sec{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 16px;margin:0 0 16px;box-shadow:var(--shadow);opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+.bd-sec.in{opacity:1;transform:none}
+.bd-sec h2{margin:0 0 4px;font-size:20px;font-weight:900;color:var(--rose)}
+.bd-sec .lead{margin:0 0 14px;color:var(--muted);font-size:14px}
+.bd-date{font-family:'Caveat',cursive;font-size:44px;font-weight:700;color:var(--deep);text-align:center;margin:2px 0 10px;line-height:1}
+.bd-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bd-fact{background:var(--bg);border-radius:16px;padding:12px;text-align:center}
+.bd-fact b{display:block;font-size:26px;margin-bottom:4px}
+.bd-fact span{display:block;font-weight:800;font-size:14px}
+.bd-fact small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.bd-fact.wide{grid-column:1/-1}
+.bd-sky{position:relative;border-radius:50%;overflow:hidden;width:100%;height:0;padding-top:100%;margin:0 auto;background:radial-gradient(circle at 50% 50%,#1c2350 0%,#0d1233 60%,#060920 100%);box-shadow:0 0 0 4px var(--bg2),0 12px 30px rgba(20,20,60,.35)}
+.bd-sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bd-skynote{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}
+.bd-live{text-align:center}
+.bd-live .big{font-size:40px;font-weight:900;color:var(--deep);font-variant-numeric:tabular-nums;line-height:1.1}
+.bd-live .unit{font-weight:800;color:var(--muted);font-size:14px;margin-bottom:12px}
+.bd-clock{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}
+.bd-clock div{background:var(--bg);border-radius:14px;padding:10px 4px}
+.bd-clock b{display:block;font-size:22px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bd-clock small{color:var(--muted);font-size:11px;font-weight:700}
+.bd-stats{display:grid;gap:8px;text-align:left}
+.bd-stats div{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 12px;font-size:14px}
+.bd-stats em{font-style:normal;font-size:22px}
+.bd-stats b{color:var(--deep);font-variant-numeric:tabular-nums}
+.bd-caps{display:grid;gap:10px}
+.bd-cap{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border-radius:16px;padding:12px}
+.bd-cap em{font-style:normal;font-size:28px;line-height:1}
+.bd-cap b{display:block;font-size:14px}
+.bd-cap small{color:var(--muted);font-size:13px}
+.bd-wish-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bd-wish{aspect-ratio:1;border:0;border-radius:16px;background:linear-gradient(135deg,var(--pink2),var(--pink));color:#fff;font-weight:900;font-size:15px;display:grid;place-items:center;box-shadow:0 4px 10px rgba(232,87,138,.25);transition:transform .2s}
+.bd-wish:active{transform:scale(.94)}
+.bd-wish.seen{background:var(--bg);color:var(--deep);box-shadow:none;border:2px dashed var(--pink2)}
+.bd-wish-show{min-height:74px;margin:12px 0 0;background:var(--bg);border-radius:16px;padding:14px;text-align:center;font-family:'Caveat',cursive;font-size:26px;line-height:1.2;color:var(--letter)}
+.bd-end{text-align:center;padding:10px 0 30px}
+.bd-end .hand{font-size:34px;color:var(--deep)}
+.cake.many .topper{bottom:24px;color:#fff;font-size:46px;z-index:80;text-shadow:0 2px 6px rgba(194,61,110,.5)}
+
 /* Шинэ жил */
 #ny{background:radial-gradient(ellipse at top,#4a1b3c 0%,#2a0f24 60%,#1b0a18 100%);color:#fff}
 #nyCanvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -572,8 +621,10 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
       <div class="topper" id="topper"></div>
     </div>
     <div class="bday-hint" id="bdayHint">Лаа бүр дээр дараарай</div>
-    <button class="btn" id="blowAll">🌬 Бүгдийг нь үлээх</button>
+    <div class="mic-row"><button class="btn" id="micBlow">🎤 Микрофоноор үлээх</button><button class="btn soft" id="blowAll">🌬 Бүгдийг нь үлээх</button></div>
+    <div class="mic-meter"><i id="micLvl"></i></div>
     <div id="bdayLetterWrap"></div>
+    <div id="bdayMore"></div>
   </div>
 </section>
 
@@ -1969,23 +2020,247 @@ $('#closeOv').onclick = () => {
   $('#closeOv').classList.add('hidden'); document.body.style.overflow = '';
   if (actx) { try { actx.close(); } catch (e) {} actx = null; playing = false; }
   if (nyStop) { nyStop(); nyStop = null; }
+  if (bdMicStop) bdMicStop();
   bgm.unduck();
 };
 function showOverlay(id) { if (id === 'bday') bgm.duck(); $('#' + id).classList.remove('hidden'); $('#closeOv').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#' + id).scrollTop = 0; }
+
+/* ---------- Төрсөн өдөр: нэмэлт бэлгүүд (тэр өдрийн баримт, одот тэнгэр, амьд тоолуур, 2003 он, 23 хүслэн) */
+const BD = (() => {
+  const birth = new Date((G.birthDate || '2003-12-24') + 'T00:00:00+08:00');
+  const bday = DATES.birthday;
+  const age = bday.getFullYear() - birth.getFullYear();
+  return { birth, age };
+})();
+const BD_WISHES = (Array.isArray(G.birthdayWishes) && G.birthdayWishes.length ? G.birthdayWishes : [
+  'Өглөө бүр инээмсэглэлээр сэрээрэй ☀️',
+  'Шавь нар чинь чамаараа үргэлж бахархаж явах болтугай 📚',
+  'Дуртай номнуудаа уншиж дуусгах цаг олоорой 📖',
+  'Шинэ газраар аялж, шинэ дурсамж бүтээгээрэй 🧳',
+  'Эрүүл энх, эрч хүчээр дүүрэн байгаарай 💪',
+  'Ядарсан өдөр бүрийн төгсгөлд халуун цай, тайван орой хүлээж байх болтугай ☕',
+  'Хүссэн бүхэн чинь цагтаа биелээрэй ✨',
+  'Чамайг ойлгодог хүмүүс үргэлж хажууд чинь байх болтугай 🤝',
+  'Өөртөө илүү их цаг гаргаарай 🌷',
+  'Нүдэнд чинь гуниг биш, зөвхөн баяр гялалзаж байг 👀',
+  'Шинэ зүйл сурах хүсэл чинь хэзээ ч бүү унтраасай 🎓',
+  'Санаа зовох зүйлгүй, тайван жил болоорой 🍀',
+  'Гэр бүл чинь эрүүл, аз жаргалтай байх болтугай 🏡',
+  'Дуртай дуугаа дуулж явах олон өдөр тохиолдоосой 🎶',
+  'Ажил чинь өөдрөг, бүтээлтэй байгаарай 🌱',
+  'Туйлын туяаг өөрийн нүдээр харах мөрөөдөл чинь биелээсэй 🌌',
+  'Хэцүү үед хүч чадал, тайван сэтгэл олдох болтугай 🕊',
+  'Тэнэг хөгжилтэй инээдээр дүүрэн жил болоорой 😂',
+  'Бялуу бүр чинь амттай, кофе бүр чинь халуун байх болтугай 🍰',
+  'Өөрийгөө хайрлаж, үнэлж сураарай 💗',
+  'Гэнэтийн сайхан мэдээ олон ирээсэй 💌',
+  'Шинэ нас чинь амьдралын хамгийн гоё бүлэг болоорой 📔',
+  'Хэзээд өөрөөрөө байгаарай — тэр бол хамгийн гоё нь 🌸',
+]).slice(0, 40);
+
+// 23 (насаар) лааг бялууны дээд давхарт зууван хэлбэрээр байрлуулна
+function bdCandlesHTML(n) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2, x = 110 + 74 * Math.cos(a) - 3.5, y = 30 - 13 * Math.sin(a);
+    return `<button class="candle" aria-label="Лаа" style="left:${x.toFixed(1)}px;bottom:${y.toFixed(1)}px;z-index:${Math.round(50 + 13 * Math.sin(a) * -1)}"><span class="flame" style="animation-delay:-${(i * .07).toFixed(2)}s"></span></button>`;
+  }).join('');
+}
+
+// Микрофоноор үлээх: дууны хүч босго давахад лаа нэг нэгээр унтарна
+let bdMicStop = null;
+async function bdMic(onOut) {
+  if (bdMicStop) { bdMicStop(); return; }
+  const btn = $('#micBlow');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); an.fftSize = 1024;
+    ac.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize); let run = true, acc = 0, last = performance.now();
+    $('#bday .bday-wrap').classList.add('mic-on'); btn.textContent = '⏹ Микрофон унтраах';
+    $('#bdayHint').textContent = 'Одоо утас руугаа хүчтэй үлээгээрэй 🌬';
+    bdMicStop = () => { run = false; stream.getTracks().forEach((t) => t.stop()); try { ac.close(); } catch (e) {} bdMicStop = null; $('#bday .bday-wrap').classList.remove('mic-on'); btn.textContent = '🎤 Микрофоноор үлээх'; };
+    (function loop(now) {
+      if (!run) return;
+      an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      const rms = Math.sqrt(s / buf.length), lvl = Math.min(1, rms / .25);
+      $('#micLvl').style.width = (lvl * 100).toFixed(0) + '%';
+      const dt = now - last; last = now;
+      if (rms > .07) { acc += dt * (rms * 12); while (acc > 90) { acc -= 90; const lit = $$('#candles .candle:not(.out)'); if (!lit.length) break; lit[Math.floor(Math.random() * lit.length)].classList.add('out'); onOut(); } }
+      else acc = Math.max(0, acc - dt);
+      if (!$$('#candles .candle:not(.out)').length) { bdMicStop && bdMicStop(); return; }
+      requestAnimationFrame(loop);
+    })(performance.now());
+  } catch (e) { toast('🎤 Микрофон ажиллахгүй байна. Лаа дээр дарж эсвэл «Бүгдийг үлээх» дарна уу'); }
+}
+
+// Од, гаригийн жагсаалт (RA цаг, Dec градус, тод байдал)
+const BD_STARS = {
+  Betelgeuse: [5.919, 7.41, .5], Rigel: [5.242, -8.2, .1], Bellatrix: [5.419, 6.35, 1.6], Mintaka: [5.533, -.3, 2.2], Alnilam: [5.603, -1.2, 1.7], Alnitak: [5.679, -1.94, 1.8], Saiph: [5.796, -9.67, 2.1], Meissa: [5.585, 9.93, 3.4],
+  Sirius: [6.752, -16.72, -1.46], Mirzam: [6.378, -17.96, 2], Adhara: [6.977, -28.97, 1.5], Wezen: [7.14, -26.39, 1.8], Aludra: [7.402, -29.3, 2.4],
+  Procyon: [7.655, 5.22, .4], Gomeisa: [7.453, 8.29, 2.9],
+  Castor: [7.577, 31.89, 1.6], Pollux: [7.755, 28.03, 1.1], Alhena: [6.629, 16.4, 1.9], Mebsuta: [6.383, 25.13, 3], Tejat: [6.383, 22.51, 2.9], Wasat: [7.335, 21.98, 3.5], Mekbuda: [7.068, 20.57, 3.8], Propus: [6.248, 22.51, 3.3],
+  Aldebaran: [4.599, 16.51, .9], Elnath: [5.438, 28.61, 1.7], ZetaTau: [5.627, 21.14, 3], GammaTau: [4.33, 15.63, 3.6], EpsTau: [4.477, 19.18, 3.5],
+  Alcyone: [3.791, 24.11, 2.9], Atlas: [3.82, 24.05, 3.6], Electra: [3.747, 24.11, 3.7], Maia: [3.764, 24.37, 3.9], Merope: [3.772, 23.95, 4.2], Taygeta: [3.753, 24.47, 4.3],
+  Capella: [5.278, 46, .1], Menkalinan: [5.992, 44.95, 1.9], Mahasim: [5.995, 37.21, 2.6], Hassaleh: [4.95, 33.17, 2.7], Almaaz: [5.033, 43.82, 3],
+  Mirfak: [3.405, 49.86, 1.8], Algol: [3.136, 40.96, 2.1], DeltaPer: [3.715, 47.79, 3], EpsPer: [3.964, 40.01, 2.9], GammaPer: [3.08, 53.51, 2.9], ZetaPer: [3.902, 31.88, 2.9],
+  Schedar: [.675, 56.54, 2.2], Caph: [.153, 59.15, 2.3], GammaCas: [.945, 60.72, 2.2], Ruchbah: [1.43, 60.24, 2.7], Segin: [1.907, 63.67, 3.4],
+  Alpheratz: [.14, 29.09, 2.1], Mirach: [1.162, 35.62, 2.1], Almach: [2.065, 42.33, 2.1], DeltaAnd: [.655, 30.86, 3.3],
+  Markab: [23.079, 15.21, 2.5], Scheat: [23.063, 28.08, 2.4], Algenib: [.221, 15.18, 2.8],
+  Dubhe: [11.062, 61.75, 1.8], Merak: [11.031, 56.38, 2.4], Phecda: [11.897, 53.69, 2.4], Megrez: [12.257, 57.03, 3.3], Alioth: [12.9, 55.96, 1.8], Mizar: [13.399, 54.93, 2.2], Alkaid: [13.792, 49.31, 1.9],
+  Polaris: [2.53, 89.26, 2], Kochab: [14.845, 74.16, 2.1], Pherkad: [15.345, 71.83, 3],
+  Regulus: [10.14, 11.97, 1.4], Denebola: [11.818, 14.57, 2.1], Algieba: [10.333, 19.84, 2], Zosma: [11.235, 20.52, 2.6], Chertan: [11.237, 15.43, 3.3], EtaLeo: [10.122, 16.76, 3.5], Adhafera: [10.278, 23.42, 3.4], Rasalas: [9.879, 26.01, 3.9], EpsLeo: [9.764, 23.77, 3],
+  Deneb: [20.69, 45.28, 1.3], Sadr: [20.37, 40.26, 2.2], Gienah: [20.77, 33.97, 2.5], DeltaCyg: [19.75, 45.13, 2.9], Albireo: [19.512, 27.96, 3.1],
+  Vega: [18.616, 38.78, 0], Altair: [19.846, 8.87, .8], Hamal: [2.12, 23.46, 2], Sheratan: [1.911, 20.81, 2.6], Menkar: [3.038, 4.09, 2.5], Diphda: [.727, -17.99, 2],
+  Arneb: [5.546, -17.82, 2.6], Alphard: [9.46, -8.66, 2], Eltanin: [17.943, 51.49, 2.2],
+  Saturn: [6.88, 22.6, -.4],
+};
+const BD_LINES = [
+  ['Betelgeuse', 'Bellatrix'], ['Betelgeuse', 'Meissa'], ['Meissa', 'Bellatrix'], ['Bellatrix', 'Mintaka'], ['Mintaka', 'Alnilam'], ['Alnilam', 'Alnitak'], ['Alnitak', 'Betelgeuse'], ['Alnitak', 'Saiph'], ['Saiph', 'Rigel'], ['Rigel', 'Mintaka'],
+  ['Sirius', 'Mirzam'], ['Sirius', 'Wezen'], ['Wezen', 'Adhara'], ['Wezen', 'Aludra'], ['Procyon', 'Gomeisa'],
+  ['Castor', 'Pollux'], ['Castor', 'Mebsuta'], ['Mebsuta', 'Tejat'], ['Tejat', 'Propus'], ['Pollux', 'Wasat'], ['Wasat', 'Mekbuda'], ['Mekbuda', 'Alhena'],
+  ['Aldebaran', 'GammaTau'], ['GammaTau', 'EpsTau'], ['EpsTau', 'Elnath'], ['Aldebaran', 'ZetaTau'],
+  ['Capella', 'Menkalinan'], ['Menkalinan', 'Mahasim'], ['Mahasim', 'Elnath'], ['Elnath', 'Hassaleh'], ['Hassaleh', 'Almaaz'], ['Almaaz', 'Capella'],
+  ['GammaPer', 'Mirfak'], ['Mirfak', 'DeltaPer'], ['DeltaPer', 'EpsPer'], ['EpsPer', 'ZetaPer'], ['Mirfak', 'Algol'],
+  ['Caph', 'Schedar'], ['Schedar', 'GammaCas'], ['GammaCas', 'Ruchbah'], ['Ruchbah', 'Segin'],
+  ['Alpheratz', 'DeltaAnd'], ['DeltaAnd', 'Mirach'], ['Mirach', 'Almach'], ['Alpheratz', 'Scheat'], ['Scheat', 'Markab'], ['Markab', 'Algenib'], ['Algenib', 'Alpheratz'],
+  ['Dubhe', 'Merak'], ['Merak', 'Phecda'], ['Phecda', 'Megrez'], ['Megrez', 'Dubhe'], ['Megrez', 'Alioth'], ['Alioth', 'Mizar'], ['Mizar', 'Alkaid'],
+  ['Regulus', 'EtaLeo'], ['EtaLeo', 'Algieba'], ['Algieba', 'Adhafera'], ['Adhafera', 'Rasalas'], ['Rasalas', 'EpsLeo'], ['Algieba', 'Zosma'], ['Zosma', 'Denebola'], ['Denebola', 'Chertan'], ['Chertan', 'Regulus'],
+  ['Deneb', 'Sadr'], ['Sadr', 'Albireo'], ['DeltaCyg', 'Sadr'], ['Sadr', 'Gienah'], ['Hamal', 'Sheratan'],
+];
+const BD_LABELS = [
+  ['Орион', ['Betelgeuse', 'Rigel', 'Alnilam']], ['Гурван марал', ['Alnilam'], 16], ['Ихэр', ['Castor', 'Pollux', 'Alhena']], ['Бух', ['Aldebaran', 'Elnath']],
+  ['Мичид', ['Alcyone'], -12], ['Долоон бурхан', ['Dubhe', 'Megrez', 'Alioth', 'Mizar']], ['Алтан гадас', ['Polaris'], -12], ['Кассиопея', ['Schedar', 'GammaCas', 'Ruchbah']],
+  ['Арслан', ['Regulus', 'Algieba', 'Denebola']], ['Хун', ['Deneb', 'Sadr', 'Albireo']], ['Капелла', ['Capella'], -12], ['Санчир 🪐', ['Saturn'], 14],
+];
+function bdSky(cv) {
+  const lat = 47.92 * Math.PI / 180, lon = 106.92;
+  const when = new Date('2003-12-24T21:00:00+08:00');
+  const jd = when.getTime() / 86400000 + 2440587.5;
+  const lst = ((18.697374558 + 24.06570982441908 * (jd - 2451545) + lon / 15) % 24 + 24) % 24;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 340;
+  cv.width = W * dpr; cv.height = W * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const R = W / 2 - 4, C = W / 2;
+  const proj = ([ra, dec]) => {
+    const H = (lst - ra) * 15 * Math.PI / 180, d = dec * Math.PI / 180;
+    const alt = Math.asin(Math.sin(lat) * Math.sin(d) + Math.cos(lat) * Math.cos(d) * Math.cos(H));
+    const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(d) * Math.cos(lat)) + Math.PI;   // хойдоос
+    const r = (1 - alt / (Math.PI / 2)) * R;
+    return { x: C - r * Math.sin(az), y: C - r * Math.cos(az), up: alt > 0 };
+  };
+  const P = {}; Object.keys(BD_STARS).forEach((k) => { P[k] = proj(BD_STARS[k]); });
+  let seed = 2003; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const faint = Array.from({ length: 260 }, () => { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R; return { x: C + r * Math.cos(a), y: C + r * Math.sin(a), s: rnd() * .9 + .3, p: rnd() * 6 }; });
+  const frame = (t) => {
+    x.clearRect(0, 0, W, W);
+    faint.forEach((f) => { x.globalAlpha = .25 + .2 * Math.sin(t / 900 + f.p); x.fillStyle = '#cfd8ff'; x.fillRect(f.x, f.y, f.s, f.s); });
+    x.globalAlpha = .35; x.strokeStyle = '#9fb3ff'; x.lineWidth = .8;
+    BD_LINES.forEach(([a, b]) => { if (P[a].up && P[b].up) { x.beginPath(); x.moveTo(P[a].x, P[a].y); x.lineTo(P[b].x, P[b].y); x.stroke(); } });
+    Object.keys(BD_STARS).forEach((k, i) => {
+      const p = P[k]; if (!p.up) return; const m = BD_STARS[k][2], planet = k === 'Saturn';
+      const r = Math.max(.7, 3.1 - m * .75) * (planet ? 1.15 : 1);
+      x.globalAlpha = Math.min(1, .55 + (3.5 - m) * .15) * (planet ? 1 : .85 + .15 * Math.sin(t / 400 + i));
+      const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.2); g.addColorStop(0, planet ? '#ffe7a8' : '#ffffff'); g.addColorStop(.35, planet ? 'rgba(255,215,140,.6)' : 'rgba(200,215,255,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, r * 3.2, 0, 7); x.fill();
+    });
+    x.globalAlpha = .95; x.font = '700 11px Nunito, sans-serif'; x.textAlign = 'center';
+    BD_LABELS.forEach(([name, ks, dy]) => {
+      const pts = ks.map((k) => P[k]).filter((p) => p.up); if (pts.length !== ks.length) return;
+      const lx = pts.reduce((s, p) => s + p.x, 0) / pts.length, ly = pts.reduce((s, p) => s + p.y, 0) / pts.length + (dy || 0);
+      const hw = x.measureText(name).width / 2 + 6, rr = Math.hypot(lx - C, ly - C), k = rr > R - 14 ? (R - 14) / rr : 1;
+      const fx = Math.min(W - hw, Math.max(hw, C + (lx - C) * k)), fy = C + (ly - C) * k;
+      x.fillStyle = name.startsWith('Санчир') ? '#ffd98a' : '#ffc2d4'; x.fillText(name, fx, fy);
+    });
+    x.globalAlpha = .8; x.fillStyle = '#ffffff'; x.font = '800 12px Nunito, sans-serif';
+    [['Х', C, 16], ['Ө', C, W - 8], ['З', 12, C + 4], ['Б', W - 12, C + 4]].forEach(([s, a, b]) => x.fillText(s, a, b));
+    x.globalAlpha = 1;
+  };
+  let run = true; const loop = (t) => { if (!run || !cv.isConnected) return; frame(t); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop); return () => { run = false; };
+}
+
+const fmtN = (n) => Math.floor(n).toLocaleString('en-US');
+function bdMore(wrap) {
+  const b = BD.birth, days = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
+  const ymd = `${b.getFullYear()}.${String(b.getMonth() + 1).padStart(2, '0')}.${String(b.getDate()).padStart(2, '0')}`;
+  const nm = esc(G.name || QN.s);
+  wrap.innerHTML = `<div class="bd-more">
+    <div class="bd-sec"><h2>🌙 Чиний төрсөн өдөр</h2><p class="lead">Энэ ертөнцөд чи анх ирсэн тэр өдөр…</p>
+      <div class="bd-date">${ymd}</div>
+      <div class="bd-facts">
+        <div class="bd-fact"><b>💫</b><span>${days[new Date(b.getTime() + 8 * 3600e3).getUTCDay()]} гараг</span><small>долоо хоногийн дунд</small></div>
+        <div class="bd-fact"><b>🎄</b><span>Зул сарын өмнөх шөнө</span><small>Christmas Eve</small></div>
+        <div class="bd-fact"><b>🌑</b><span>Шинэ сар</span><small>сар нуугдаж, одод тод гэрэлтсэн</small></div>
+        <div class="bd-fact"><b>🐑</b><span>Хар хонин жил</span><small>зөөлөн, халамжтай зан</small></div>
+        <div class="bd-fact wide"><b>♑</b><span>Матар орд</span><small>тэвчээртэй, хариуцлагатай, зорьсондоо хүрдэг</small></div>
+      </div></div>
+    <div class="bd-sec"><h2>✨ Тэр шөнийн тэнгэр</h2><p class="lead">2003.12.24-ний орой Улаанбаатарын тэнгэрт яг ингэж одод гэрэлтэж байсан</p>
+      <div class="bd-sky"><canvas id="bdSkyCv"></canvas></div>
+      <p class="bd-skynote">Сар шинэ байсан тул тэнгэр харанхуй, одод бүр ч тод харагдаж байсан. Санчир гараг 🪐 «Ихэр» ордны дэргэд жилийн хамгийн тод үедээ байлаа.<br><small>Голд нь толгой дээрх тэнгэр, захад нь тэнгэрийн хаяа · Х хойд, Ө өмнөд</small></p></div>
+    <div class="bd-sec bd-live"><h2>⏱ Чи энэ дэлхийд</h2><p class="lead">тоолуур зогсолтгүй явж байна</p>
+      <div class="big" id="bdSec">0</div><div class="unit">секунд</div>
+      <div class="bd-clock"><div><b>${BD.age}</b><small>жил</small></div><div><b id="bdDays">0</b><small>өдөр</small></div><div><b id="bdHrs">0</b><small>цаг</small></div><div><b id="bdMin">0</b><small>минут</small></div></div>
+      <div class="bd-stats">
+        <div><em>💓</em><span>Зүрх чинь ойролцоогоор <b id="bdHeart">0</b> удаа цохилсон</span></div>
+        <div><em>🌬</em><span><b id="bdBreath">0</b> удаа амьсгалсан</span></div>
+        <div><em>🌍</em><span>Дэлхийтэй хамт нарыг ${BD.age} удаа тойрч, <b id="bdKm">0</b> км аялсан</span></div>
+        <div><em>🌕</em><span>Тэргэл сарыг <b id="bdMoons">0</b> удаа харсан</span></div>
+      </div></div>
+    <div class="bd-sec"><h2>🕰 2003 он — чамайг ирэхэд дэлхий ямар байв?</h2><p class="lead">Цаг хугацааны жижиг капсул</p>
+      <div class="bd-caps">
+        <div class="bd-cap"><em>📱</em><div><b>Facebook, YouTube, iPhone ч байгаагүй</b><small>Facebook 2 сарын дараа, YouTube 2005 онд, iPhone 2007 онд л бий болсон.</small></div></div>
+        <div class="bd-cap"><em>🎬</em><div><b>«Бөгжний эзэн: Хааны эргэн ирэлт»</b><small>Яг тэр долоо хоногт дэлхийн кино театруудаар дөнгөж гарч байсан.</small></div></div>
+        <div class="bd-cap"><em>🎵</em><div><b>OutKast — «Hey Ya!»</b><small>Америкийн хит жагсаалтын 1-р байранд байсан дуу.</small></div></div>
+        <div class="bd-cap"><em>🚀</em><div><b>Spirit робот Ангараг руу нисэж явсан</b><small>Чамайг төрснөөс 11 хоногийн дараа Ангараг дээр газардсан.</small></div></div>
+        <div class="bd-cap"><em>🪐</em><div><b>Санчир гараг хамгийн ойр</b><small>7 хоногийн дараа (12.31) Дэлхийд хамгийн ойртож, хамгийн тод гэрэлтсэн.</small></div></div>
+        <div class="bd-cap"><em>🌍</em><div><b>Дэлхий дээр ≈6.3 тэрбум хүн</b><small>Тэдний дунд нэг шинэ, онцгой хүн нэмэгдсэн нь чи 🌸</small></div></div>
+      </div></div>
+    <div class="bd-sec"><h2>🌟 ${BD_WISHES.length} хүслэн</h2><p class="lead">Нас бүрт нэг хүслэн. Од бүр дээр дараад нээгээрэй</p>
+      <div class="bd-wish-show" id="bdWishShow" style="margin:0 0 12px">⭐ Доорх тоонуудаас нэгийг сонгоорой</div>
+      <div class="bd-wish-grid">${BD_WISHES.map((_, i) => `<button class="bd-wish" data-w="${i}">${i + 1}</button>`).join('')}</div></div>
+    <div class="bd-end"><div class="hand">Төрсөн өдрийн мэнд, ${nm} 🌸</div></div>
+  </div>`;
+  // Харагдах үед гарч ирнэ
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root: $('#bday'), threshold: .15 });
+  wrap.querySelectorAll('.bd-sec').forEach((s) => io.observe(s));
+  bdSky($('#bdSkyCv'));
+  // Амьд тоолуур
+  const tick = () => {
+    if (!$('#bdSec')) return;
+    const s = (Date.now() - BD.birth.getTime()) / 1000, m = s / 60;
+    $('#bdSec').textContent = fmtN(s); $('#bdDays').textContent = fmtN(s / 86400); $('#bdHrs').textContent = fmtN(s / 3600); $('#bdMin').textContent = fmtN(m);
+    $('#bdHeart').textContent = fmtN(m * 72); $('#bdBreath').textContent = fmtN(m * 16); $('#bdKm').textContent = fmtN(s * 29.78); $('#bdMoons').textContent = fmtN(s / 86400 / 29.53);
+    if (!$('#bday').classList.contains('hidden')) setTimeout(tick, 1000);
+  };
+  tick();
+  // Хүслэн
+  const seen = new Set(store.get('bdWishSeen', []));
+  const mark = () => wrap.querySelectorAll('.bd-wish').forEach((b) => b.classList.toggle('seen', seen.has(+b.dataset.w)));
+  mark();
+  wrap.querySelector('.bd-wish-grid').onclick = (e) => {
+    const b = e.target.closest('.bd-wish'); if (!b) return; const i = +b.dataset.w;
+    $('#bdWishShow').textContent = BD_WISHES[i]; seen.add(i); try { localStorage.setItem('gift_bdWishSeen', JSON.stringify([...seen])); } catch (x) {} mark();
+    const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2);
+    if (seen.size === BD_WISHES.length) { addConfetti(140); toast('Бүх хүслэнгээ нээлээ! 🎉'); }
+  };
+}
 
 /* ---------- Төрсөн өдөр */
 function openBday() {
   showOverlay('bday');
   $('#bdayTitle').textContent = G.birthdayTitle || 'Төрсөн өдрийн мэнд!';
-  $('#topper').textContent = G.age || '';
-  $('#bdayLetterWrap').innerHTML = ''; $('#blowAll').classList.remove('hidden');
-  $('#bdayHint').textContent = 'Лаа бүр дээр дараарай';
-  $('#candles').innerHTML = Array.from({ length: 5 }, () => '<button class="candle" aria-label="Лаа"><span class="flame"></span></button>').join('');
+  const NC = Math.max(1, Math.min(40, BD.age || +G.age || 5));
+  $('#topper').textContent = BD.age || G.age || '';
+  $('#bdayLetterWrap').innerHTML = ''; $('#bdayMore').innerHTML = ''; $('#blowAll').classList.remove('hidden'); $('#micBlow').classList.remove('hidden');
+  $('#bdayHint').textContent = `${NC} лаа асаалттай байна. Микрофон руу үлээх эсвэл лаа бүр дээр дараарай`;
+  $('#bday .cake').classList.add('many'); $('#candles').classList.add('many');
+  $('#candles').innerHTML = bdCandlesHTML(NC);
+  let fin = false;
   const check = () => {
     const left = $$('#candles .candle:not(.out)').length;
     if (left) { $('#bdayHint').textContent = `Дахиад ${left} лаа үлдлээ 🕯`; return; }
+    if (fin) return; fin = true;
     $('#bdayHint').textContent = 'Хүсэл чинь заавал биелнэ ✨';
-    $('#blowAll').classList.add('hidden');
+    $('#blowAll').classList.add('hidden'); $('#micBlow').classList.add('hidden'); if (bdMicStop) bdMicStop();
     addConfetti(160); setTimeout(() => addConfetti(120), 700);
     playMelody();
     setTimeout(() => {
@@ -1993,10 +2268,12 @@ function openBday() {
       const L = $('#bdayLetterWrap .letter'); L.style.marginTop = '24px'; L.style.textAlign = 'left';
       L.scrollIntoView({ behavior: 'smooth', block: 'start' });
       typeInto(L.querySelector('.body'), G.birthdayLetter || '', 32);
+      bdMore($('#bdayMore'));
     }, 1400);
   };
   $('#candles').onclick = (e) => { const c = e.target.closest('.candle'); if (!c || c.classList.contains('out')) return; c.classList.add('out'); check(); };
-  $('#blowAll').onclick = () => { $$('#candles .candle').forEach((c, i) => setTimeout(() => { c.classList.add('out'); if (i === 4) check(); }, i * 160)); };
+  $('#blowAll').onclick = () => { const cs = $$('#candles .candle:not(.out)'); cs.forEach((c, i) => setTimeout(() => { c.classList.add('out'); if (i === cs.length - 1) check(); }, i * 70)); };
+  $('#micBlow').onclick = () => bdMic(check);
 }
 
 /* ---------- Шинэ жил: салют */
