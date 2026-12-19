@@ -2190,20 +2190,17 @@ const fmtN = (n) => Math.floor(n).toLocaleString('en-US');
 function bdMore(wrap) {
   const b = BD.birth, days = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
   const ymd = `${b.getFullYear()}.${String(b.getMonth() + 1).padStart(2, '0')}.${String(b.getDate()).padStart(2, '0')}`;
-  const nm = esc(G.name || QN.s);
+  const arr = (v, d) => (Array.isArray(v) && v.length ? v : d);
+  const BDF = arr(G.birthdayFacts, [{ icon: '💫', title: days[new Date(b.getTime() + 8 * 3600e3).getUTCDay()] + ' гараг', text: '' }]);
+  const BDC = arr(G.birthdayCapsule, []);
   wrap.innerHTML = `<div class="bd-more">
     <div class="bd-sec"><h2>🌙 Чиний төрсөн өдөр</h2><p class="lead">Энэ ертөнцөд чи анх ирсэн тэр өдөр…</p>
       <div class="bd-date">${ymd}</div>
-      <div class="bd-facts">
-        <div class="bd-fact"><b>💫</b><span>${days[new Date(b.getTime() + 8 * 3600e3).getUTCDay()]} гараг</span><small>долоо хоногийн дунд</small></div>
-        <div class="bd-fact"><b>🎄</b><span>Зул сарын өмнөх шөнө</span><small>Christmas Eve</small></div>
-        <div class="bd-fact"><b>🌑</b><span>Шинэ сар</span><small>сар нуугдаж, одод тод гэрэлтсэн</small></div>
-        <div class="bd-fact"><b>🐑</b><span>Хар хонин жил</span><small>зөөлөн, халамжтай зан</small></div>
-        <div class="bd-fact wide"><b>♑</b><span>Матар орд</span><small>тэвчээртэй, хариуцлагатай, зорьсондоо хүрдэг</small></div>
+      <div class="bd-facts">${BDF.map((f, i) => `<div class="bd-fact${i === BDF.length - 1 && BDF.length % 2 ? ' wide' : ''}"><b>${esc(f.icon || '✨')}</b><span>${esc(f.title || '')}</span><small>${esc(f.text || '')}</small></div>`).join('')}
       </div></div>
     <div class="bd-sec"><h2>✨ Тэр шөнийн тэнгэр</h2><p class="lead">2003.12.24-ний орой Улаанбаатарын тэнгэрт яг ингэж одод гэрэлтэж байсан</p>
       <div class="bd-sky"><canvas id="bdSkyCv"></canvas></div>
-      <p class="bd-skynote">Сар шинэ байсан тул тэнгэр харанхуй, одод бүр ч тод харагдаж байсан. Санчир гараг 🪐 «Ихэр» ордны дэргэд жилийн хамгийн тод үедээ байлаа.<br><small>Голд нь толгой дээрх тэнгэр, захад нь тэнгэрийн хаяа · Х хойд, Ө өмнөд</small></p></div>
+      <p class="bd-skynote">${esc(G.birthdaySkyNote || '')}<br><small>Голд нь толгой дээрх тэнгэр, захад нь тэнгэрийн хаяа · Х хойд, Ө өмнөд</small></p></div>
     <div class="bd-sec bd-live"><h2>⏱ Чи энэ дэлхийд</h2><p class="lead">тоолуур зогсолтгүй явж байна</p>
       <div class="big" id="bdSec">0</div><div class="unit">секунд</div>
       <div class="bd-clock"><div><b>${BD.age}</b><small>жил</small></div><div><b id="bdDays">0</b><small>өдөр</small></div><div><b id="bdHrs">0</b><small>цаг</small></div><div><b id="bdMin">0</b><small>минут</small></div></div>
@@ -2214,18 +2211,12 @@ function bdMore(wrap) {
         <div><em>🌕</em><span>Тэргэл сарыг <b id="bdMoons">0</b> удаа харсан</span></div>
       </div></div>
     <div class="bd-sec"><h2>🕰 2003 он — чамайг ирэхэд дэлхий ямар байв?</h2><p class="lead">Цаг хугацааны жижиг капсул</p>
-      <div class="bd-caps">
-        <div class="bd-cap"><em>📱</em><div><b>Facebook, YouTube, iPhone ч байгаагүй</b><small>Facebook 2 сарын дараа, YouTube 2005 онд, iPhone 2007 онд л бий болсон.</small></div></div>
-        <div class="bd-cap"><em>🎬</em><div><b>«Бөгжний эзэн: Хааны эргэн ирэлт»</b><small>Яг тэр долоо хоногт дэлхийн кино театруудаар дөнгөж гарч байсан.</small></div></div>
-        <div class="bd-cap"><em>🎵</em><div><b>OutKast — «Hey Ya!»</b><small>Америкийн хит жагсаалтын 1-р байранд байсан дуу.</small></div></div>
-        <div class="bd-cap"><em>🚀</em><div><b>Spirit робот Ангараг руу нисэж явсан</b><small>Чамайг төрснөөс 11 хоногийн дараа Ангараг дээр газардсан.</small></div></div>
-        <div class="bd-cap"><em>🪐</em><div><b>Санчир гараг хамгийн ойр</b><small>7 хоногийн дараа (12.31) Дэлхийд хамгийн ойртож, хамгийн тод гэрэлтсэн.</small></div></div>
-        <div class="bd-cap"><em>🌍</em><div><b>Дэлхий дээр ≈6.3 тэрбум хүн</b><small>Тэдний дунд нэг шинэ, онцгой хүн нэмэгдсэн нь чи 🌸</small></div></div>
+      <div class="bd-caps">${BDC.map((c) => `<div class="bd-cap"><em>${esc(c.icon || '✨')}</em><div><b>${esc(c.title || '')}</b><small>${esc(c.text || '')}</small></div></div>`).join('')}
       </div></div>
     <div class="bd-sec"><h2>🌟 ${BD_WISHES.length} хүслэн</h2><p class="lead">Нас бүрт нэг хүслэн. Од бүр дээр дараад нээгээрэй</p>
       <div class="bd-wish-show" id="bdWishShow" style="margin:0 0 12px">⭐ Доорх тоонуудаас нэгийг сонгоорой</div>
       <div class="bd-wish-grid">${BD_WISHES.map((_, i) => `<button class="bd-wish" data-w="${i}">${i + 1}</button>`).join('')}</div></div>
-    <div class="bd-end"><div class="hand">Төрсөн өдрийн мэнд, ${nm} 🌸</div></div>
+    <div class="bd-end"><div class="hand">${esc(G.birthdayEnd || `Төрсөн өдрийн мэнд, ${G.name || QN.s} 🌸`)}</div></div>
   </div>`;
   // Харагдах үед гарч ирнэ
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root: $('#bday'), threshold: .15 });
