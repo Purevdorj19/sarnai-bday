@@ -1492,10 +1492,10 @@ function wxPlaceOn(day) {   // day: 'YYYY-MM-DD'
 }
 const wxToday = () => { const u = new Date(Date.now() + 8 * 3600e3); return u.toISOString().slice(0, 10); };
 async function wxFetch(pl) {
-  const k = 'wx_' + pl.lat + '_' + pl.lon, c = store.get(k, null);
+  const k = 'wx2_' + pl.lat + '_' + pl.lon, c = store.get(k, null);
   if (c && Date.now() - c.at < 30 * 60000) return c.j;
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=3`);
     if (!r.ok) throw new Error(r.status); const j = await r.json();
     try { localStorage.setItem('gift_' + k, JSON.stringify({ at: Date.now(), j })); } catch (e) {}
     return j;
@@ -1505,6 +1505,7 @@ const wxIn = (p) => p.in || (p.place + 'д');
 function wxHello() { const h = new Date(Date.now() + 8 * 3600e3).getUTCHours(); return h < 11 ? 'Өглөөний мэнд' : h < 17 ? 'Өдрийн мэнд' : 'Оройн мэнд'; }
 async function renderWx(popup) {
   const el = $('#wxCard'); if (!el || G.weather === false) { el && el.classList.add('hidden'); return; }
+  el.classList.add('hidden');   // карт нь «📍 Одоо …» карт руу нэгдсэн — энд зөвхөн өглөөний цонх
   const day = wxToday(), { cur, prev } = wxPlaceOn(day), meP = qWho() === 'p';
   const j = await wxFetch(cur); if (!j || !j.daily) { el.innerHTML = `<div class="mood-h">🌤 Өнөөдрийн цаг агаар</div><p class="tk-p">Интернэт холбогдохоор цаг агаар энд гарна 📡</p>`; return; }
   const d = j.daily, [ic, ds] = krW(d.weather_code[0]), hi = Math.round(d.temperature_2m_max[0]), lo = Math.round(d.temperature_2m_min[0]);
@@ -1545,42 +1546,47 @@ function krTip(t, code) {
   if (t >= 30) return '🥵 Халуун байна — ус их уугаарай';
   return '😊 Гадуур зугаалахад тохиромжтой цаг агаар';
 }
-function renderKorea() {
+function renderKorea() {   // 📍 Сарнай одоо байгаа газрын цаг, цаг агаар (weatherPlan-аас)
   const el = $('#koreaCard'); if (!el || G.korea === false) { if (el) el.classList.add('hidden'); return; }
-  if (el.dataset.ok) return; el.dataset.ok = '1';
-  el.innerHTML = `<div class="mood-h">🇰🇷 Сөүл ба Улаанбаатар</div>
-    <div class="kr-clocks"><div class="kr-clock"><div class="c">🇲🇳 Улаанбаатар</div><div class="t" id="krUb">--:--</div><div class="d" id="krUbD"></div></div>
-      <div class="kr-clock"><div class="c">🇰🇷 Сөүл</div><div class="t" id="krSe">--:--</div><div class="d" id="krSeD"></div></div></div>
-    <div class="kr-diff">Сөүл 1 цагаар түрүүлж явдаг ⏩</div>
-    <div id="krWx"><div class="kr-now"><div class="ico">⏳</div><div><div class="ds">Цаг агаарыг ачаалж байна…</div></div></div></div>`;
-  const WD = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
-  const tz = (z) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit', weekday: 'short', day: '2-digit', month: '2-digit', hour12: false }).formatToParts(new Date()); const g = (k) => (p.find((x) => x.type === k) || {}).value || ''; return { hm: `${g('hour')}:${g('minute')}`, d: `${g('month')}/${g('day')}`, wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday')) }; };
+  if (renderKorea.t) return; renderKorea.t = 1;
+  const WD = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'], UB = { place: 'Улаанбаатар', in: 'Улаанбаатарт', lat: 47.9184, lon: 106.9177 };
+  const tz = (z) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit', weekday: 'short', day: '2-digit', month: '2-digit', hour12: false }).formatToParts(new Date()); const g = (k) => (p.find((x) => x.type === k) || {}).value || ''; return { hm: `${g('hour')}:${g('minute')}`, d: `${g('month')}/${g('day')} · ${WD[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday'))] || ''}` }; };
+  let zone = 'Asia/Ulaanbaatar', two = false;
   const tick = () => {
-    if (!$('#krUb')) return;
-    const a = tz('Asia/Ulaanbaatar'), b = tz('Asia/Seoul');
-    $('#krUb').textContent = a.hm; $('#krSe').textContent = b.hm;
-    $('#krUbD').textContent = `${a.d} · ${WD[a.wd] || ''}`; $('#krSeD').textContent = `${b.d} · ${WD[b.wd] || ''}`;
+    if (!$('#krA')) return;
+    const a = tz('Asia/Ulaanbaatar'); $('#krA').textContent = a.hm; $('#krAD').textContent = a.d;
+    if (two && $('#krB')) { const b = tz(zone); $('#krB').textContent = b.hm; $('#krBD').textContent = b.d; }
   };
-  tick(); setInterval(tick, 10000);
-  const show = (j) => {
-    const box = $('#krWx'); if (!box || !j || !j[0]) return;
-    const se = j[0], ub = j[1], c = se.current, [ic, ds] = krW(c.weather_code), t = Math.round(c.temperature_2m);
-    const days = (se.daily.time || []).slice(0, 3).map((d, i) => { const [di] = krW(se.daily.weather_code[i]); const wd = new Date(d + 'T12:00:00+09:00').getUTCDay();
-      return `<div><span>${i === 0 ? 'Өнөөдөр' : i === 1 ? 'Маргааш' : WD[wd]}</span><b>${di}</b>${Math.round(se.daily.temperature_2m_max[i])}° / ${Math.round(se.daily.temperature_2m_min[i])}°</div>`; }).join('');
-    box.innerHTML = `<div class="kr-now"><div class="ico">${ic}</div><div style="flex:1"><div class="tmp">${t}°C</div><div class="ds">Сөүл · ${ds}</div>
-        <div class="mt">Мэдрэгдэх ${Math.round(c.apparent_temperature)}° · Салхи ${Math.round(c.wind_speed_10m)} км/ц · Чийг ${c.relative_humidity_2m}%</div>
-        ${ub && ub.current ? `<div class="mt">🇲🇳 Улаанбаатарт одоо ${Math.round(ub.current.temperature_2m)}° ${krW(ub.current.weather_code)[0]}</div>` : ''}</div></div>
-      <div class="kr-days">${days}</div><p class="kr-tip">${krTip(t, c.weather_code)}</p>`;
+  const hm = (iso) => (iso || '').slice(11, 16);
+  const draw = async () => {
+    const { cur, prev } = wxPlaceOn(wxToday()), meP = qWho() === 'p';
+    const [j, u] = await Promise.all([wxFetch(cur), cur.place === UB.place ? null : wxFetch(UB)]);
+    zone = (j && j.timezone) || 'Asia/Ulaanbaatar';
+    const off = j && j.utc_offset_seconds != null ? (j.utc_offset_seconds - 28800) / 3600 : 0; two = off !== 0;
+    const title = meP ? `📍 ${esc(QN.s)} одоо ${esc(wxIn(cur))}` : `📍 Одоо ${esc(wxIn(cur))}`;
+    const clocks = two
+      ? `<div class="kr-clocks"><div class="kr-clock"><div class="c">🏠 Улаанбаатар</div><div class="t" id="krA">--:--</div><div class="d" id="krAD"></div></div>
+          <div class="kr-clock"><div class="c">📍 ${esc(cur.place)}</div><div class="t" id="krB">--:--</div><div class="d" id="krBD"></div></div></div>
+         <div class="kr-diff">${esc(cur.place)} ${Math.abs(off)} цагаар ${off > 0 ? 'түрүүлж' : 'хоцорч'} явдаг ${off > 0 ? '⏩' : '⏪'}</div>`
+      : `<div class="kr-clocks" style="grid-template-columns:1fr"><div class="kr-clock"><div class="c">🕐 ${esc(cur.place)}</div><div class="t" id="krA">--:--</div><div class="d" id="krAD"></div></div></div>`;
+    let wx = '<div class="kr-now"><div class="ico">📡</div><div><div class="ds">Цаг агаарыг ачаалж чадсангүй</div><div class="mt">Интернэтээ шалгаад дахин нээгээрэй</div></div></div>';
+    if (j && j.current && j.daily) {
+      const c = j.current, d = j.daily, [ic, ds] = krW(c.weather_code), t = Math.round(c.temperature_2m);
+      const days = (d.time || []).slice(0, 3).map((x, i) => { const [di] = krW(d.weather_code[i]); const w = new Date(x + 'T12:00:00Z').getUTCDay();
+        return `<div><span>${i === 0 ? 'Өнөөдөр' : i === 1 ? 'Маргааш' : WD[w]}</span><b>${di}</b>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</div>`; }).join('');
+      wx = `<div class="kr-now"><div class="ico">${ic}</div><div style="flex:1"><div class="tmp">${t}°C</div><div class="ds">${esc(cur.place)} · ${esc(ds)}</div>
+          <div class="mt">Мэдрэгдэх ${Math.round(c.apparent_temperature)}° · Салхи ${Math.round(c.wind_speed_10m)} км/ц${c.relative_humidity_2m != null ? ` · Чийг ${c.relative_humidity_2m}%` : ''}</div>
+          ${d.sunrise ? `<div class="mt">🌅 Нар мандах ${hm(d.sunrise[0])} · 🌇 жаргах ${hm(d.sunset[0])}${d.precipitation_probability_max ? ` · 💧 ${d.precipitation_probability_max[0]}%` : ''}</div>` : ''}
+          ${u && u.current ? `<div class="mt">🏠 Улаанбаатарт одоо ${Math.round(u.current.temperature_2m)}° ${krW(u.current.weather_code)[0]}</div>` : ''}</div></div>
+        <div class="kr-days">${days}</div><p class="kr-tip">${krTip(t, c.weather_code)}</p>`;
+    }
+    const trip = prev && prev.place !== cur.place ? `<div class="wx-trip" style="margin:0 0 10px">✈️ Өнөөдөр ${esc(prev.place)} → ${esc(cur.place)} · Сайхан аялаарай! 🧳</div>` : '';
+    const next = WX_PLAN.find((x) => x.from > wxToday());
+    const nx = next ? `<p class="kr-diff" style="margin:10px 0 0">Дараа нь: ${esc(next.from.slice(5).replace('-', '/'))}-нд ${esc(next.place)} 🗓</p>` : '';
+    el.innerHTML = `<div class="mood-h">${title}</div>${trip}${clocks}${wx}${nx}`;
+    tick();
   };
-  try { const c = JSON.parse(localStorage.getItem('gift_krWx') || 'null'); if (c) show(c.j); } catch (e) {}
-  const load = async () => {
-    try {
-      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665,47.9184&longitude=126.978,106.9177&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3');
-      if (!r.ok) throw new Error(r.status); let j = await r.json(); if (!Array.isArray(j)) j = [j];
-      show(j); try { localStorage.setItem('gift_krWx', JSON.stringify({ at: Date.now(), j })); } catch (e) {}
-    } catch (e) { if (!localStorage.getItem('gift_krWx') && $('#krWx')) $('#krWx').innerHTML = '<div class="kr-now"><div class="ico">📡</div><div><div class="ds">Цаг агаарыг ачаалж чадсангүй</div><div class="mt">Интернэтээ шалгаад дахин нээгээрэй</div></div></div>'; }
-  };
-  load(); setInterval(load, 15 * 60000);
+  draw(); setInterval(tick, 10000); setInterval(() => { if (!document.hidden) draw(); }, 15 * 60000);
 }
 
 /* ---------- 💞 Уулзах хүртэл */
