@@ -249,6 +249,22 @@ nav.bottom button{position:relative}
 @keyframes mshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .museum-link span{font-size:38px}.museum-link b{display:block;font-size:18px}.museum-link small{display:block;opacity:.9;font-weight:700}
 .us-card{margin-bottom:16px}
+.kr-clocks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kr-clock{background:var(--bg);border-radius:18px;padding:12px 8px;text-align:center}
+.kr-clock .c{font-size:13px;font-weight:800;color:var(--muted)}
+.kr-clock .t{font-size:34px;font-weight:900;color:var(--deep);font-variant-numeric:tabular-nums;line-height:1.15}
+.kr-clock .d{font-size:12px;color:var(--muted)}
+.kr-diff{text-align:center;font-size:13px;color:var(--muted);margin:-4px 0 12px}
+.kr-now{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--bg2),var(--bg));border-radius:18px;padding:12px 14px}
+.kr-now .ico{font-size:44px;line-height:1}
+.kr-now .tmp{font-size:34px;font-weight:900;color:var(--ink);line-height:1}
+.kr-now .ds{font-weight:800;font-size:14px}
+.kr-now .mt{font-size:12px;color:var(--muted)}
+.kr-days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.kr-days div{background:var(--bg);border-radius:14px;padding:8px 4px;text-align:center;font-size:12px}
+.kr-days b{display:block;font-size:22px;line-height:1.2}
+.kr-days span{font-weight:800}
+.kr-tip{margin:10px 0 0;font-size:13px;color:var(--rose);font-weight:700;text-align:center}
 .mood-h{font-weight:900;color:var(--rose);font-size:17px;margin-bottom:8px}
 .mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .mood-grid button{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 2px;font-size:11px;font-weight:800;color:var(--muted)}
@@ -544,6 +560,7 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
     <article class="card us-card" id="daysCard"></article>
     <article class="card us-card" id="moodCard"></article>
     <article class="card us-card" id="meetCard"></article>
+    <article class="card us-card" id="koreaCard"></article>
     <article class="card us-card" id="adventCard"></article>
     <article class="card yt-card hidden" id="ytCard">
       <div class="yt-h">🎵 Чамд зориулсан дуу</div>
@@ -1329,7 +1346,7 @@ function whoGate(el, again) {
   el.onclick = (e) => { const b = e.target.closest('[data-who]'); if (!b) return; try { localStorage.setItem('gift_who', b.dataset.who); } catch (x) {} again(); renderUsAll(); };
   return null;
 }
-function renderUsAll() { renderInstall(); renderDays(); renderMood(); renderMeet(); renderAdvent(); drawNotify(); if (!$('#tab-us').classList.contains('hidden')) renderUs(); checkHugs(); }
+function renderUsAll() { renderInstall(); renderDays(); renderMood(); renderMeet(); renderKorea(); renderAdvent(); drawNotify(); if (!$('#tab-us').classList.contains('hidden')) renderUs(); checkHugs(); }
 
 /* ---------- 🌤 Миний өнөөдөр */
 const MOODS = (G.moods && G.moods.length ? G.moods : [{ e: '😊', t: 'Баяртай' }, { e: '😴', t: 'Ядарсан' }, { e: '😢', t: 'Гунигтай' }, { e: '🔥', t: 'Эрч хүчтэй' }]);
@@ -1443,6 +1460,61 @@ function cuteDate(input, onPick) {
       setTimeout(() => { m.remove(); onPick && onPick(input.value); }, 220);
     };
   };
+}
+
+
+/* ---------- 🇰🇷 Сөүл: хоёр цаг + цаг агаар (Open-Meteo, түлхүүргүй) */
+const KR_W = { 0: ['☀️', 'Цэлмэг'], 1: ['🌤', 'Ихэнхдээ цэлмэг'], 2: ['⛅', 'Багавтар үүлтэй'], 3: ['☁️', 'Үүлэрхэг'], 45: ['🌫', 'Манантай'], 48: ['🌫', 'Хярууны манан'],
+  51: ['🌦', 'Шиврээ бороо'], 53: ['🌦', 'Шиврээ бороо'], 55: ['🌧', 'Шиврээ бороо'], 56: ['🌧', 'Хүйтэн шиврээ'], 57: ['🌧', 'Хүйтэн шиврээ'],
+  61: ['🌧', 'Бага зэргийн бороо'], 63: ['🌧', 'Бороотой'], 65: ['🌧', 'Их бороо'], 66: ['🌧', 'Хүйтэн бороо'], 67: ['🌧', 'Хүйтэн бороо'],
+  71: ['🌨', 'Бага зэргийн цас'], 73: ['🌨', 'Цастай'], 75: ['❄️', 'Их цас'], 77: ['🌨', 'Цасан ширхэг'], 80: ['🌦', 'Түр бороо'], 81: ['🌧', 'Түр бороо'], 82: ['⛈', 'Аадар бороо'],
+  85: ['🌨', 'Түр цас'], 86: ['❄️', 'Их цас'], 95: ['⛈', 'Аянга цахилгаантай'], 96: ['⛈', 'Аянга, мөндөр'], 99: ['⛈', 'Аянга, мөндөр'] };
+const krW = (c) => KR_W[c] || ['🌡', ''];
+function krTip(t, code) {
+  if ([95, 96, 99].includes(code)) return '⛈ Аянгатай байна — гадуур болгоомжтой яваарай';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '⛄ Цас орж байна — гулгахаас болгоомжлоорой';
+  if (code >= 51 && code <= 82) return '☔ Шүхрээ мартуузай!';
+  if (t <= -5) return '🧣 Маш хүйтэн байна — дулаан хувцаслаарай';
+  if (t <= 5) return '🧥 Хүйтэн байна — куртка, ороолтоо аваарай';
+  if (t >= 30) return '🥵 Халуун байна — ус их уугаарай';
+  return '😊 Гадуур зугаалахад тохиромжтой цаг агаар';
+}
+function renderKorea() {
+  const el = $('#koreaCard'); if (!el || G.korea === false) { if (el) el.classList.add('hidden'); return; }
+  if (el.dataset.ok) return; el.dataset.ok = '1';
+  el.innerHTML = `<div class="mood-h">🇰🇷 Сөүл ба Улаанбаатар</div>
+    <div class="kr-clocks"><div class="kr-clock"><div class="c">🇲🇳 Улаанбаатар</div><div class="t" id="krUb">--:--</div><div class="d" id="krUbD"></div></div>
+      <div class="kr-clock"><div class="c">🇰🇷 Сөүл</div><div class="t" id="krSe">--:--</div><div class="d" id="krSeD"></div></div></div>
+    <div class="kr-diff">Сөүл 1 цагаар түрүүлж явдаг ⏩</div>
+    <div id="krWx"><div class="kr-now"><div class="ico">⏳</div><div><div class="ds">Цаг агаарыг ачаалж байна…</div></div></div></div>`;
+  const WD = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
+  const tz = (z) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit', weekday: 'short', day: '2-digit', month: '2-digit', hour12: false }).formatToParts(new Date()); const g = (k) => (p.find((x) => x.type === k) || {}).value || ''; return { hm: `${g('hour')}:${g('minute')}`, d: `${g('month')}/${g('day')}`, wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday')) }; };
+  const tick = () => {
+    if (!$('#krUb')) return;
+    const a = tz('Asia/Ulaanbaatar'), b = tz('Asia/Seoul');
+    $('#krUb').textContent = a.hm; $('#krSe').textContent = b.hm;
+    $('#krUbD').textContent = `${a.d} · ${WD[a.wd] || ''}`; $('#krSeD').textContent = `${b.d} · ${WD[b.wd] || ''}`;
+  };
+  tick(); setInterval(tick, 10000);
+  const show = (j) => {
+    const box = $('#krWx'); if (!box || !j || !j[0]) return;
+    const se = j[0], ub = j[1], c = se.current, [ic, ds] = krW(c.weather_code), t = Math.round(c.temperature_2m);
+    const days = (se.daily.time || []).slice(0, 3).map((d, i) => { const [di] = krW(se.daily.weather_code[i]); const wd = new Date(d + 'T12:00:00+09:00').getUTCDay();
+      return `<div><span>${i === 0 ? 'Өнөөдөр' : i === 1 ? 'Маргааш' : WD[wd]}</span><b>${di}</b>${Math.round(se.daily.temperature_2m_max[i])}° / ${Math.round(se.daily.temperature_2m_min[i])}°</div>`; }).join('');
+    box.innerHTML = `<div class="kr-now"><div class="ico">${ic}</div><div style="flex:1"><div class="tmp">${t}°C</div><div class="ds">Сөүл · ${ds}</div>
+        <div class="mt">Мэдрэгдэх ${Math.round(c.apparent_temperature)}° · Салхи ${Math.round(c.wind_speed_10m)} км/ц · Чийг ${c.relative_humidity_2m}%</div>
+        ${ub && ub.current ? `<div class="mt">🇲🇳 Улаанбаатарт одоо ${Math.round(ub.current.temperature_2m)}° ${krW(ub.current.weather_code)[0]}</div>` : ''}</div></div>
+      <div class="kr-days">${days}</div><p class="kr-tip">${krTip(t, c.weather_code)}</p>`;
+  };
+  try { const c = JSON.parse(localStorage.getItem('gift_krWx') || 'null'); if (c) show(c.j); } catch (e) {}
+  const load = async () => {
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665,47.9184&longitude=126.978,106.9177&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3');
+      if (!r.ok) throw new Error(r.status); let j = await r.json(); if (!Array.isArray(j)) j = [j];
+      show(j); try { localStorage.setItem('gift_krWx', JSON.stringify({ at: Date.now(), j })); } catch (e) {}
+    } catch (e) { if (!localStorage.getItem('gift_krWx') && $('#krWx')) $('#krWx').innerHTML = '<div class="kr-now"><div class="ico">📡</div><div><div class="ds">Цаг агаарыг ачаалж чадсангүй</div><div class="mt">Интернэтээ шалгаад дахин нээгээрэй</div></div></div>'; }
+  };
+  load(); setInterval(load, 15 * 60000);
 }
 
 /* ---------- 💞 Уулзах хүртэл */
