@@ -1459,8 +1459,16 @@ function renderMeet() {
     <form class="meet-f hidden" id="meetF"><input type="date" id="meetD" min="${t}" value="${m && m.date && left >= 0 ? m.date : ''}" required>
       <input id="meetN" maxlength="60" placeholder="Хаана / юу хийх вэ? (заавал биш)" value="${m && left >= 0 ? esc(m.note || '') : ''}">
       <button class="btn block">💾 Хадгалах</button></form>
-    <button class="btn soft block" data-meet>${left == null || left < 0 ? '📅 Огноо оруулах' : '✏️ Өөрчлөх'}</button>`;
-  el.onclick = (e) => { if (e.target.closest('[data-meet]')) { $('#meetF').classList.toggle('hidden'); e.target.closest('[data-meet]').classList.add('hidden'); } };
+    <button class="btn soft block" data-meet>${left == null || left < 0 ? '📅 Огноо оруулах' : '✏️ Өөрчлөх'}</button>
+    ${left != null && left >= 0 ? '<button class="btn soft block" data-meet-del style="margin-top:8px;background:transparent;border:2px dashed var(--line);color:var(--muted)">🗑 Энэ уулзалтыг цуцлах</button>' : ''}`;
+  el.onclick = (e) => {
+    if (e.target.closest('[data-meet]')) { $('#meetF').classList.toggle('hidden'); e.target.closest('[data-meet]').classList.add('hidden'); }
+    const del = e.target.closest('[data-meet-del]');
+    if (del) {   // санамсаргүй дарахаас сэргийлж 2 удаа дарна
+      if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Цуцлах уу? Дахин дар'; del.style.color = 'var(--rose)'; setTimeout(() => { if (del.isConnected) { del.classList.remove('sure'); del.textContent = '🗑 Энэ уулзалтыг цуцлах'; del.style.color = 'var(--muted)'; } }, 3000); return; }
+      store.set('meet', null); toast('Уулзалт цуцлагдлаа. Дараагийн өдрөө оруулаарай 💗'); renderMeet();
+    }
+  };
   cuteDate($('#meetD'));
   $('#meetF').onsubmit = (e) => {
     e.preventDefault(); const d = $('#meetD').value; if (!d) return toast('Эхлээд огноогоо сонгоорой 🗓');
