@@ -249,6 +249,21 @@ nav.bottom button{position:relative}
 @keyframes mshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .museum-link span{font-size:38px}.museum-link b{display:block;font-size:18px}.museum-link small{display:block;opacity:.9;font-weight:700}
 .us-card{margin-bottom:16px}
+.wx-box{max-width:380px;width:100%;background:var(--card);border-radius:26px;padding:22px 18px;box-shadow:var(--shadow);text-align:center;animation:wxpop .35s}
+@keyframes wxpop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.wx-hi{font-size:22px;font-weight:900;color:var(--rose);margin:0 0 4px}
+.wx-where{font-size:14px;color:var(--muted);font-weight:700;margin-bottom:10px}
+.wx-big{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}
+.wx-big .ico{font-size:64px;line-height:1}
+.wx-big .t{font-size:44px;font-weight:900;color:var(--ink);line-height:1}
+.wx-big .r{font-size:14px;color:var(--muted);font-weight:700;text-align:left}
+.wx-desc{font-weight:800;font-size:16px;margin:4px 0}
+.wx-meta{font-size:13px;color:var(--muted)}
+.wx-trip{background:var(--bg);border-radius:14px;padding:8px 10px;font-size:13px;margin:10px 0 0;font-weight:700}
+.wx-tip{margin:12px 0 0;font-weight:800;color:var(--deep)}
+.wx-card-row{display:flex;align-items:center;gap:12px}
+.wx-card-row .ico{font-size:46px;line-height:1}
+.wx-card-row .t{font-size:30px;font-weight:900;line-height:1}
 .kr-clocks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .kr-clock{background:var(--bg);border-radius:18px;padding:12px 8px;text-align:center}
 .kr-clock .c{font-size:13px;font-weight:800;color:var(--muted)}
@@ -557,6 +572,7 @@ nav.bottom button.on{background:var(--bg2);color:var(--rose)}
       <div class="locked-note">2027 оны 00:00 цагт нээгдэнэ 🤫</div>
     </article>
     <article class="card us-card inst-card hidden" id="installCard"></article>
+    <article class="card us-card" id="wxCard"></article>
     <article class="card us-card" id="daysCard"></article>
     <article class="card us-card" id="moodCard"></article>
     <article class="card us-card" id="meetCard"></article>
@@ -891,6 +907,8 @@ function startApp() {
     location.reload();
   };
   if (!(meP && G.welcomeP)) $('#welcome').textContent = G.welcome || '';
+  setTimeout(() => renderWx(true), 1200);
+  setInterval(() => { if (!document.hidden) renderWx(true); }, 30 * 60000);   // өдөр солигдоход дахин гарна
   const fmt = (d) => { const u = new Date(d.getTime() + 8 * 3600e3); return `${u.getUTCMonth() + 1}-р сарын ${u.getUTCDate()}`; };
   $('#bdayDate').textContent = '🎀 ' + fmt(DATES.birthday);
   $('#nyDate').textContent = '🎀 2027 он';
@@ -1462,6 +1480,54 @@ function cuteDate(input, onPick) {
   };
 }
 
+
+
+/* ---------- 🌤 Өглөө бүрийн цаг агаар: тухайн өдөр Сарнай хаана байгаа газрынх */
+const WX_HOME = G.weatherHome || { place: 'Баруун-Урт', lat: 46.6806, lon: 113.2792 };
+const WX_PLAN = (Array.isArray(G.weatherPlan) ? G.weatherPlan : []).filter((x) => x && x.from && x.place).sort((a, b) => a.from.localeCompare(b.from));
+function wxPlaceOn(day) {   // day: 'YYYY-MM-DD'
+  let cur = WX_HOME, prev = null;
+  WX_PLAN.forEach((x, i) => { if (x.from <= day) { prev = x.from === day ? (i ? WX_PLAN[i - 1] : WX_HOME) : null; cur = x; } });
+  return { cur, prev };
+}
+const wxToday = () => { const u = new Date(Date.now() + 8 * 3600e3); return u.toISOString().slice(0, 10); };
+async function wxFetch(pl) {
+  const k = 'wx_' + pl.lat + '_' + pl.lon, c = store.get(k, null);
+  if (c && Date.now() - c.at < 30 * 60000) return c.j;
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`);
+    if (!r.ok) throw new Error(r.status); const j = await r.json();
+    try { localStorage.setItem('gift_' + k, JSON.stringify({ at: Date.now(), j })); } catch (e) {}
+    return j;
+  } catch (e) { return c ? c.j : null; }
+}
+const wxIn = (p) => p.in || (p.place + 'д');
+function wxHello() { const h = new Date(Date.now() + 8 * 3600e3).getUTCHours(); return h < 11 ? 'Өглөөний мэнд' : h < 17 ? 'Өдрийн мэнд' : 'Оройн мэнд'; }
+async function renderWx(popup) {
+  const el = $('#wxCard'); if (!el || G.weather === false) { el && el.classList.add('hidden'); return; }
+  const day = wxToday(), { cur, prev } = wxPlaceOn(day), meP = qWho() === 'p';
+  const j = await wxFetch(cur); if (!j || !j.daily) { el.innerHTML = `<div class="mood-h">🌤 Өнөөдрийн цаг агаар</div><p class="tk-p">Интернэт холбогдохоор цаг агаар энд гарна 📡</p>`; return; }
+  const d = j.daily, [ic, ds] = krW(d.weather_code[0]), hi = Math.round(d.temperature_2m_max[0]), lo = Math.round(d.temperature_2m_min[0]);
+  const now = j.current ? Math.round(j.current.temperature_2m) : null, rain = d.precipitation_probability_max ? d.precipitation_probability_max[0] : null;
+  const who = meP ? `🌸 ${esc(QN.s)} өнөөдөр ${esc(wxIn(cur))} байна` : `📍 Өнөөдөр ${esc(wxIn(cur))}`;
+  let trip = '';
+  if (prev && prev.place !== cur.place) { const pj = await wxFetch(prev); trip = `<div class="wx-trip">✈️ ${esc(prev.place)} → ${esc(cur.place)}${pj && pj.daily ? ` · ${esc(wxIn(prev))} ${Math.round(pj.daily.temperature_2m_min[0])}°…${Math.round(pj.daily.temperature_2m_max[0])}° ${krW(pj.daily.weather_code[0])[0]}` : ''}<br>Сайхан аялаарай! 🧳</div>`; }
+  const tip = krTip(now != null ? now : lo, d.weather_code[0]);
+  el.innerHTML = `<div class="mood-h">🌤 Өнөөдрийн цаг агаар</div>
+    <div class="wx-card-row"><div class="ico">${ic}</div><div style="flex:1"><div class="t">${lo}° … ${hi}°</div><div class="wx-desc" style="margin:2px 0 0">${esc(ds)}</div>
+      <div class="wx-meta">${who}${now != null ? ` · одоо ${now}°` : ''}${rain != null ? ` · хур тунадас ${rain}%` : ''}</div></div></div>${trip}<p class="kr-tip">${tip}</p>`;
+  if (!popup || store.get('wxSeen', '') === day) return;
+  try { localStorage.setItem('gift_wxSeen', JSON.stringify(day)); } catch (e) {}
+  const back = document.createElement('div'); back.className = 'modal-back';
+  back.innerHTML = `<div class="wx-box"><p class="wx-hi">${wxHello()}${meP ? '' : `, ${esc(G.name || QN.s)}`} ${meP ? '💙' : '🌷'}</p>
+    <div class="wx-where">${who}</div>
+    <div class="wx-big"><div class="ico">${ic}</div><div><div class="t">${now != null ? now : hi}°</div><div class="r">өдөртөө ${lo}° … ${hi}°</div></div></div>
+    <div class="wx-desc">${esc(ds)}</div>
+    <div class="wx-meta">${j.current ? `Мэдрэгдэх ${Math.round(j.current.apparent_temperature)}° · Салхи ${Math.round(j.current.wind_speed_10m)} км/ц` : ''}${rain != null ? ` · Хур тунадас ${rain}%` : ''}</div>
+    ${trip}<p class="wx-tip">${tip}</p><button class="btn block" style="margin-top:14px">Ойлголоо 💗</button></div>`;
+  document.body.appendChild(back);
+  const close = () => back.remove(); back.onclick = (e) => { if (e.target === back || e.target.closest('.btn')) close(); };
+}
 
 /* ---------- 🇰🇷 Сөүл: хоёр цаг + цаг агаар (Open-Meteo, түлхүүргүй) */
 const KR_W = { 0: ['☀️', 'Цэлмэг'], 1: ['🌤', 'Ихэнхдээ цэлмэг'], 2: ['⛅', 'Багавтар үүлтэй'], 3: ['☁️', 'Үүлэрхэг'], 45: ['🌫', 'Манантай'], 48: ['🌫', 'Хярууны манан'],
