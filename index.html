@@ -2148,7 +2148,11 @@ function playMelody() {
       o.connect(g).connect(actx.destination); o2.connect(g2).connect(actx.destination);
       o.start(t); o.stop(t + d * beat); o2.start(t); o2.stop(t + d * beat); t += d * beat;
     });
-    playing = true; stopAt = t; setTimeout(() => { if (actx && actx.currentTime >= stopAt - .05) playing = false; }, (t - actx.currentTime) * 1000 + 100);
+    playing = true; stopAt = t; const ctx = actx;
+    setTimeout(() => {   // төрсөн өдрийн цонх нээлттэй, хөгжим унтраагаагүй бол дахин эгшиглэнэ
+      if (!actx || actx !== ctx) return;
+      if (!$('#bday').classList.contains('hidden') && playing) playMelody(); else playing = false;
+    }, (t - actx.currentTime) * 1000 + 900);
   } catch (e) {}
 }
 $('#bdayMusic').onclick = () => {
