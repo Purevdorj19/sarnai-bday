@@ -1625,7 +1625,7 @@ function renderMeet() {
 const ADV = (G.advent || []).filter((a) => a && a.day >= 1 && a.day <= 31);
 const advOpenAt = (day) => new Date(`${DATES.birthday.getUTCFullYear()}-12-${String(day).padStart(2, '0')}T00:00:00+08:00`);
 function renderAdvent() {
-  const el = $('#adventCard'); if (!el || !ADV.length) { if (el) el.classList.add('hidden'); return; }
+  const el = $('#adventCard'); if (!el || !ADV.length || G.adventShow === false) { if (el) el.classList.add('hidden'); return; }
   const now = Date.now(), first = advOpenAt(Math.min(...ADV.map((a) => a.day)));
   const opened = store.get('adv', []);
   const daysTo = Math.ceil((first - now) / 86400e3);
@@ -2490,7 +2490,7 @@ function renderMuseumCard() {
   a.classList.remove('hidden'); a.classList.toggle('locked', !open); a.href = open ? u : '#';
   a.querySelector('span').textContent = open ? '🏛' : '🔒';
   const left = at - Date.now(), cd = (() => { const t = Math.max(0, Math.floor(left / 1000)), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sc = t % 60, p2 = (n) => String(n).padStart(2, '0'); return (d ? d + ' өдөр ' : '') + p2(h) + ':' + p2(m) + ':' + p2(sc); })();
-  a.querySelector('small').textContent = !open ? (at && left > 0 ? '⏳ Нээгдэхэд ' + cd + ' үлдлээ 💗' : 'Удахгүй нээгдэнэ… 💗') : (who === 'p' && !sOpen ? '🔑 Зөвхөн чамд нээлттэй — Сарнайд цоожтой харагдаж байгаа' : '3D музейд хамтдаа алхаж, дурсамжаа үзэцгээе →');
+  a.querySelector('small').textContent = !open ? (at && left > 0 ? '⏳ Нээгдэхэд ' + cd + ' үлдлээ 💗' : 'Одоохондоо цоожтой 🔒') : (who === 'p' && !sOpen ? '🔑 Зөвхөн чамд нээлттэй — Сарнайд цоожтой харагдаж байгаа' : '3D музейд хамтдаа алхаж, дурсамжаа үзэцгээе →');
   a.onclick = (e) => { if (!open) { e.preventDefault(); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); } };
 }
 renderMuseumCard();
