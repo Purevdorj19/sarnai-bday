@@ -523,6 +523,30 @@ html.ny .hello h1::before{content:'';position:absolute;left:-14px;top:-16px;widt
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M4 26 Q14 2 30 6 Q36 8 35 18 L30 16 Q27 10 20 12 Q12 16 10 26z' fill='%23d6324a'/%3E%3Crect x='1' y='23' width='22' height='8' rx='4' fill='%23fff'/%3E%3Ccircle cx='34' cy='19' r='4.5' fill='%23fff'/%3E%3C/svg%3E") no-repeat center/contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
 
 
+/* 💌 Шинэ оны захидал: дугтуй нээгдэж, гараар бичигдэнэ */
+.ny-read{pointer-events:auto;margin-top:22px;border:0;border-radius:999px;padding:14px 26px;font:inherit;font-weight:900;font-size:17px;color:#fff;
+  background:linear-gradient(135deg,#ff8fb3,#e8578a);box-shadow:0 0 0 0 rgba(255,143,179,.6),0 10px 26px rgba(232,87,138,.45);animation:nyPulse 1.8s infinite, nyIn .6s ease}
+@keyframes nyPulse{70%{box-shadow:0 0 0 18px rgba(255,143,179,0),0 10px 26px rgba(232,87,138,.45)}}
+@keyframes nyIn{from{opacity:0;transform:translateY(14px) scale(.9)}}
+.ny-env{position:relative;width:240px;height:160px;margin:130px auto 0;perspective:700px;pointer-events:none;animation:nyIn .5s ease}
+.ny-env .back{position:absolute;inset:0;border-radius:10px;background:#f6b9cc}
+.ny-env .paper{position:absolute;left:14px;right:14px;top:14px;height:130px;border-radius:6px;background:#fffaf3;box-shadow:0 2px 8px rgba(0,0,0,.15);
+  background-image:repeating-linear-gradient(transparent 0 15px,#ffe1ea 15px 16px);transition:transform 1s cubic-bezier(.3,.8,.3,1) .7s}
+.ny-env .front{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,#ffd1de,#ff9fbc);clip-path:polygon(0 30%,50% 64%,100% 30%,100% 100%,0 100%)}
+.ny-env .flap{position:absolute;left:0;right:0;top:0;height:62%;transform-origin:top center;background:linear-gradient(180deg,#ff8fb3,#f27aa3);clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .7s ease;z-index:3}
+.ny-env .seal{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font-size:30px;z-index:4;transition:opacity .3s}
+.ny-env.open .flap{transform:rotateX(180deg);z-index:0}
+.ny-env.open .seal{opacity:0}
+.ny-env.open .paper{transform:translateY(-110px)}
+.ny-env.gone{transition:opacity .5s,transform .5s;opacity:0;transform:scale(1.3)}
+.ny-ui .letter.hand-in{animation:nyLetter .7s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes nyLetter{from{opacity:0;transform:translateY(40px) scale(.85) rotate(-2deg)}}
+.ink{opacity:0;animation:ink .35s ease forwards;display:inline}
+@keyframes ink{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:none}}
+.pen{display:inline-block;width:0;position:relative}
+.pen::after{content:'✒️';position:absolute;left:-2px;bottom:-4px;font-size:22px;transform:rotate(-10deg);animation:penWiggle .25s ease-in-out infinite alternate;font-family:system-ui}
+@keyframes penWiggle{to{transform:rotate(-20deg) translate(2px,-2px)}}
+
 /* Шинэ жил */
 #ny{background:radial-gradient(ellipse at top,#4a1b3c 0%,#2a0f24 60%,#1b0a18 100%);color:#fff}
 #nyCanvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -2556,13 +2580,40 @@ function openNy() {
     if (Math.random() < .035) launch();
     requestAnimationFrame(loop);
   };
+  // Салютын дараа «Захидал унших» товч → дугтуй нээгдэж → захидал гараар бичигдэнэ
+  const handWrite = (el, text) => {
+    const chars = [...text]; let i = 0, done = false; el.innerHTML = '<span class="pen"></span>';
+    const pen = el.querySelector('.pen');
+    const finish = () => { if (done) return; done = true; el.textContent = text; };
+    el.closest('.letter').addEventListener('click', finish);
+    (function step() {
+      if (done || !el.isConnected) return;
+      const c = chars[i++]; const sp = document.createElement('span'); sp.className = 'ink'; sp.textContent = c; pen.before(sp);
+      if (c === '\n' || i % 25 === 0) { const r = pen.getBoundingClientRect(); if (r.bottom > innerHeight - 60) $('#ny').scrollBy({ top: r.bottom - innerHeight + 140, behavior: 'smooth' }); }
+      if (i >= chars.length) { setTimeout(finish, 400); return; }
+      setTimeout(step, c === '\n' ? 380 : /[.,!?]/.test(c) ? 200 : 42 + Math.random() * 40);
+    })();
+  };
+  const openLetter = () => {
+    const w = $('#nyLetterWrap');
+    w.innerHTML = '<div class="ny-env"><div class="back"></div><div class="paper"></div><div class="front"></div><div class="flap"></div><div class="seal">💌</div></div>';
+    const env = w.querySelector('.ny-env');
+    setTimeout(() => env.classList.add('open'), 350);
+    setTimeout(() => env.classList.add('gone'), 2100);
+    setTimeout(() => {
+      w.innerHTML = letterHTML(G.newYearHeading || (G.name ? `${G.name}, шинэ оны мэнд 🌸` : 'Шинэ оны мэнд 🌸'), false);
+      const L = w.querySelector('.letter'); L.classList.add('hand-in');
+      for (let i = 0; i < 5; i++) setTimeout(() => launch(), i * 220);
+      setTimeout(() => handWrite(L.querySelector('.body'), G.newYearLetter || ''), 650);
+    }, 2550);
+  };
   const showLetter = () => {
     if (shown) return; shown = true; $('#nyTap').classList.add('hidden');
-    $('#nyLetterWrap').innerHTML = letterHTML(G.newYearHeading || (G.name ? `${G.name}, шинэ оны мэнд 🌸` : 'Шинэ оны мэнд 🌸'), false);
-    typeInto($('#nyLetterWrap .body'), G.newYearLetter || '', 32);
+    $('#nyLetterWrap').innerHTML = '<button class="ny-read">💌 Захидал унших</button>';
+    $('#nyLetterWrap .ny-read').onclick = (e) => { e.stopPropagation(); openLetter(); };
   };
   const onTap = (e) => {
-    if (e.target.closest('.letter') || e.target.closest('.close')) return;
+    if (e.target.closest('.letter') || e.target.closest('.close') || e.target.closest('.ny-read')) return;
     launch(e.clientX, e.clientY); taps++; if (taps >= 3) showLetter();
   };
   $('#ny').addEventListener('pointerdown', onTap);
