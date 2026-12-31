@@ -718,6 +718,7 @@ html.ny .hello h1::before{content:'';position:absolute;left:-14px;top:-16px;widt
 
 <!-- ============================== ШИНЭ ЖИЛ -->
 <section class="overlay hidden" id="ny">
+  <button class="music" id="nyMusic" title="Дуу">🔊</button>
   <canvas id="nyCanvas"></canvas>
   <div class="ny-ui">
     <h1 id="nyTitle"></h1>
@@ -2298,7 +2299,7 @@ $('#closeOv').onclick = () => {
   if (bdMicStop) bdMicStop();
   bgm.unduck();
 };
-function showOverlay(id) { if (id === 'bday') bgm.duck(); $('#' + id).classList.remove('hidden'); $('#closeOv').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#' + id).scrollTop = 0; }
+function showOverlay(id) { if (id === 'bday' || id === 'ny') bgm.duck(); $('#' + id).classList.remove('hidden'); $('#closeOv').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#' + id).scrollTop = 0; }
 
 /* ---------- Төрсөн өдөр: нэмэлт бэлгүүд (тэр өдрийн баримт, одот тэнгэр, амьд тоолуур, 2003 он, 23 хүслэн) */
 const BD = (() => {
@@ -2542,6 +2543,66 @@ function openBday() {
   $('#micBlow').onclick = () => bdMic(check);
 }
 
+
+/* ---------- 🎆 Шинэ оны дуу: салютын дуу + намуухан «Auld Lang Syne» (WebAudio, файлгүй) */
+function nyAudio() {
+  let ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  if (ac.state === 'suspended') ac.resume();
+  const master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination);
+  const fx = ac.createGain(); fx.gain.value = .32; fx.connect(master);
+  const mus = ac.createGain(); mus.gain.value = .11; mus.connect(master);
+  const noise = (() => { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
+  let busy = 0;
+  const whistle = () => {
+    if (busy > 6) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(500 + Math.random() * 200, t); o.frequency.exponentialRampToValueAtTime(1300 + Math.random() * 500, t + .7);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .75);
+    o.connect(g).connect(fx); o.start(t); o.stop(t + .8);
+  };
+  const boom = (big) => {
+    if (busy > 6) return; busy++; setTimeout(() => busy--, 1200);
+    const t = ac.currentTime + .01, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noise; src.playbackRate.value = .7 + Math.random() * .3;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(big ? 2600 : 1800, t); f.frequency.exponentialRampToValueAtTime(140, t + 1.3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(big ? 1 : .7, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + 1.5);
+    src.connect(f).connect(g).connect(fx); src.start(t, Math.random()); src.stop(t + 1.6);
+    const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(38, t + .5);
+    og.gain.setValueAtTime(.55, t); og.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(og).connect(fx); o.start(t); o.stop(t + .65);
+    if (Math.random() < .6) for (let i = 0; i < 9; i++) {   // шаржигнах чимээ
+      const tt = t + .35 + Math.random() * .9, c = ac.createBufferSource(), cf = ac.createBiquadFilter(), cg = ac.createGain();
+      c.buffer = noise; cf.type = 'highpass'; cf.frequency.value = 2500; cg.gain.setValueAtTime(.22 * Math.random() + .05, tt); cg.gain.exponentialRampToValueAtTime(.001, tt + .05);
+      c.connect(cf).connect(cg).connect(fx); c.start(tt, Math.random()); c.stop(tt + .06);
+    }
+  };
+  // Auld Lang Syne (ардын аялгуу) — зөөлөн хонх шиг
+  const N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, Bb4: 466.16, C5: 523.25, D5: 587.33, F5: 698.46 };
+  const song = [['C4',1],['F4',1.5],['F4',.5],['F4',1],['A4',1],['G4',1.5],['F4',.5],['G4',1],['A4',.5],['G4',.5],['F4',1.5],['F4',.5],['A4',1],['C5',1],['D5',3],['D5',1],
+    ['C5',1.5],['A4',.5],['A4',1],['F4',1],['G4',1.5],['F4',.5],['G4',1],['A4',.5],['G4',.5],['F4',1.5],['D4',.5],['D4',1],['C4',1],['F4',3],['D5',1],
+    ['C5',1.5],['A4',.5],['A4',1],['F4',1],['G4',1.5],['F4',.5],['G4',1],['D5',1],['C5',1.5],['A4',.5],['A4',1],['C5',1],['D5',3],['F5',1],
+    ['C5',1.5],['A4',.5],['A4',1],['F4',1],['G4',1.5],['F4',.5],['G4',1],['A4',.5],['G4',.5],['F4',1.5],['D4',.5],['D4',1],['C4',1],['F4',4]];
+  const beat = .62; let mOn = true, mTimer = 0;
+  const playSong = () => {
+    if (!mOn || ac.state === 'closed') return; let t = ac.currentTime + .15;
+    song.forEach(([n, d]) => {
+      const f = N[n];
+      [[f, 'triangle', .55], [f * 2, 'sine', .18], [f * 3, 'sine', .06]].forEach(([fr, ty, v]) => {
+        const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = fr;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + Math.max(.5, d * beat * 1.4));
+        o.connect(g).connect(mus); o.start(t); o.stop(t + d * beat * 1.5);
+      });
+      t += d * beat;
+    });
+    mTimer = setTimeout(playSong, (t - ac.currentTime) * 1000 + 1200);
+  };
+  playSong();
+  return {
+    whistle, boom,
+    muted: false,
+    toggle() { this.muted = !this.muted; master.gain.setTargetAtTime(this.muted ? 0 : .9, ac.currentTime, .05); return this.muted; },
+    stop() { mOn = false; clearTimeout(mTimer); try { ac.close(); } catch (e) {} },
+  };
+}
+
 /* ---------- Шинэ жил: салют */
 function openNy() {
   showOverlay('ny');
@@ -2552,9 +2613,11 @@ function openNy() {
   const size = () => { W = innerWidth; H = innerHeight; cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); };
   size(); addEventListener('resize', size);
   const COLS = ['#ff8fb3', '#ffd1e0', '#ffd36b', '#c9a7ff', '#ffffff', '#ff6f9f', '#9fe7ff'];
-  const launch = (tx, ty) => rockets.push({ x: tx ?? W * (.15 + Math.random() * .7), y: H, tx: tx ?? W * (.15 + Math.random() * .7), ty: ty ?? H * (.15 + Math.random() * .3), c: COLS[Math.random() * COLS.length | 0] });
+  const snd = nyAudio(); $('#nyMusic').textContent = '🔊';
+  $('#nyMusic').onclick = (e) => { e.stopPropagation(); if (snd) $('#nyMusic').textContent = snd.toggle() ? '🔇' : '🔊'; };
+  const launch = (tx, ty) => (snd && snd.whistle(), rockets.push({ x: tx ?? W * (.15 + Math.random() * .7), y: H, tx: tx ?? W * (.15 + Math.random() * .7), ty: ty ?? H * (.15 + Math.random() * .3), c: COLS[Math.random() * COLS.length | 0] }));
   const explode = (x, y, c) => {
-    const n = 70 + Math.random() * 40, heart = Math.random() < .35;
+    const n = 70 + Math.random() * 40, heart = Math.random() < .35; if (snd) snd.boom(heart);
     for (let i = 0; i < n; i++) {
       let vx, vy;
       if (heart) { const t = i / n * Math.PI * 2; vx = 16 * Math.sin(t) ** 3 / 4.5; vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 4.5; }
@@ -2613,14 +2676,14 @@ function openNy() {
     $('#nyLetterWrap .ny-read').onclick = (e) => { e.stopPropagation(); openLetter(); };
   };
   const onTap = (e) => {
-    if (e.target.closest('.letter') || e.target.closest('.close') || e.target.closest('.ny-read')) return;
+    if (e.target.closest('.letter') || e.target.closest('.close') || e.target.closest('.ny-read') || e.target.closest('#nyMusic')) return;
     launch(e.clientX, e.clientY); taps++; if (taps >= 3) showLetter();
   };
   $('#ny').addEventListener('pointerdown', onTap);
   for (let i = 0; i < 4; i++) setTimeout(() => launch(), i * 350);
   const auto = setTimeout(showLetter, 6000);
   loop();
-  nyStop = () => { run = false; clearTimeout(auto); $('#ny').removeEventListener('pointerdown', onTap); removeEventListener('resize', size); cx.clearRect(0, 0, W, H); };
+  nyStop = () => { run = false; clearTimeout(auto); if (snd) snd.stop(); $('#ny').removeEventListener('pointerdown', onTap); removeEventListener('resize', size); cx.clearRect(0, 0, W, H); };
 }
 
 /* ---------- Эхлэх */
